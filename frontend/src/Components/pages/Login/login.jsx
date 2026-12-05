@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './login.module.css';
 import Header from '../../Header/header';
+import { logInProfile } from '../../service/ProfileStorage';
+import { useNavigate } from 'react-router-dom';
 
 function Login() {
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     email: '',
@@ -56,8 +59,8 @@ function Login() {
       const data = await response.json();
 
       setSuccess('Connexion réussie !');
-
-      console.log('Utilisateur connecté :', data);
+      logInProfile({ email: data.email, fullName: data.name });
+      navigate('/acceuil');
 
     } catch (err) {
       setError(
