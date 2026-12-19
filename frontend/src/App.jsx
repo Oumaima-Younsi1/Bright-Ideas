@@ -3,11 +3,14 @@ import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
 
-import Login from "./Components/pages/Login/login.jsx";
-import Register from "./Components/Register/register.jsx";
-import Acceuil from "./Components/Acceuil/Acceuil.jsx";
-import Profile from "./Components/Profile/profile.jsx";
-import ForgotPassword from "./Components/pages/ForgotPassword/ForgotPassword.jsx";
+import Login from "./pages/Login/Login.jsx";
+import Register from "./pages/Register/Register.jsx";
+import Home from "./pages/Home/Home.jsx";
+import Profile from "./pages/Profile/Profile.jsx";
+import ForgotPassword from "./pages/ForgotPassword/ForgotPassword.jsx";
+import AdminDashboard from "./pages/Admin/AdminDashboard.jsx";
+import AdminRoute from "./pages/Admin/AdminRoute.jsx";
+import AppData from "./components/AppData/AppData.jsx";
 
 function App() {
   return (
@@ -15,9 +18,22 @@ function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/acceuil" element={<Acceuil />} />
-        <Route path="/profile" element={<Profile />} />
+        {/* pages de l'application : données chargées depuis MongoDB */}
+        <Route element={<AppData />}>
+          <Route path="/acceuil" element={<Home />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
         <Route path="/forgot-password" element={<ForgotPassword />} />
+
+        {/* espace administrateur (protégé) */}
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminDashboard />
+            </AdminRoute>
+          }
+        />
 
         {/* any unknown address goes back to the login page */}
         <Route path="*" element={<Navigate to="/" replace />} />
