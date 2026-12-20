@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import styles from './Login.module.css';
 import Header from '../../components/Header/Header';
 import { logInProfile } from '../../services/ProfileStorage';
 import { saveAdminSession } from '../../services/adminService';
-import { useNavigate } from 'react-router-dom';
+import { saveSession } from '../../services/authService';
 import PasswordInput from '../../components/PasswordInput/PasswordInput';
 
 function Login() {
@@ -69,6 +69,8 @@ function Login() {
 
       setSuccess('Connexion réussie !');
       logInProfile({ email: data.email, fullName: data.name, token: data.token });
+      // Session lue par le Header, ProtectedRoute et le mode visiteur
+      saveSession({ email: data.email, name: data.name, token: data.token });
       navigate('/acceuil');
 
     } catch (err) {
@@ -154,12 +156,21 @@ function Login() {
             >
               {loading ? 'Connexion...' : 'connexion'}
             </button>
+
             {/* Bouton Créer un compte */}
             <Link
               to="/register"
               className={styles.registerBtn}
             >
               Créer un compte
+            </Link>
+
+            {/* Mode visiteur */}
+            <Link
+              to="/acceuil"
+              className={styles.visitorLink}
+            >
+              Continuer en tant que visiteur
             </Link>
 
           </div>

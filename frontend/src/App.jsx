@@ -1,4 +1,3 @@
-
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
@@ -13,6 +12,7 @@ import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import AdminDashboard from "./pages/Admin/AdminDashboard.jsx";
 import AdminRoute from "./pages/Admin/AdminRoute.jsx";
 import AppData from "./components/AppData/AppData.jsx";
+import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
 
 function App() {
   return (
@@ -20,18 +20,58 @@ function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
+
         {/* pages de l'application : données chargées depuis MongoDB */}
         <Route element={<AppData />}>
+          {/* accueil : accessible aux visiteurs (mode visiteur) */}
           <Route path="/acceuil" element={<Home />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/notifications" element={<Notifications />} />
+
+          {/* pages réservées aux membres connectés */}
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <Notifications />
+              </ProtectedRoute>
+            }
+          />
         </Route>
+
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
-        {/* tableau de bord */}
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/dashboard/profil" element={<Dashboard view="kpi" />} />
-        <Route path="/dashboard/accueil" element={<Dashboard view="details" />} />
+        {/* tableau de bord (réservé aux membres) */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/profil"
+          element={
+            <ProtectedRoute>
+              <Dashboard view="kpi" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/accueil"
+          element={
+            <ProtectedRoute>
+              <Dashboard view="details" />
+            </ProtectedRoute>
+          }
+        />
 
         {/* espace administrateur (protégé) */}
         <Route

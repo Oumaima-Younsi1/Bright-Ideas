@@ -1,7 +1,6 @@
 .brandHeader {
   text-align: center;
   margin-bottom: 0px;
-  
 }
 
 .brandHeader img {
@@ -16,4 +15,39 @@
   color: #6F4E37;
   font-size: 0.95rem;
   font-weight: 500;
+}
+
+/* Fixé en haut à droite de l'écran, indépendant de la largeur du header */
+.authButton {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  padding: 8px 16px;
+  border: 1px solid #873e00;
+  border-radius: 8px;
+  background: #fff8f0;
+  color: #873e00;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.authButton:hover {
+  background: #873e00;
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .brandHeader img {
+    width: 120px;
+    height: 120px;
+  }
+
+  .authButton {
+    top: 8px;
+    right: 8px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+  }
 }

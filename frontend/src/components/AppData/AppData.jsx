@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { getToken } from "../../services/api";
 import { hydrateProfiles, flushProfile } from "../../services/ProfileStorage";
 import { hydrateIdees } from "../../services/IdeeStorage";
@@ -8,39 +8,55 @@ import { hydrateNotifications } from "../../services/NotificationStorage";
 
 const REFRESH_MS = 20000;
 
-// Charge les données depuis MongoDB (profils + idées + amis + notifications) avant d'afficher les pages
-// de l'application, puis les rafraîchit régulièrement.
+// Pages accessibles sans connexion (mode visiteur)
+const VISITOR_PAGES = ["/acceuil"];
+
+// Charge les données depuis MongoDB avant d'afficher les pages de l'application,
+// puis les rafraîchit régulièrement.
+// - Membre : profils + idées + amis + notifications
+// - Visiteur : idées publiques seulement
 function AppData() {
+  const location = useLocation();
   const logged = Boolean(getToken());
+  const allowed = logged || VISITOR_PAGES.includes(location.pathname);
+
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!logged) return undefined;
+    if (!allowed) return undefined;
     let alive = true;
-    const load = () => Promise.all([
-      hydrateProfiles(),
-      hydrateIdees(),
-      hydrateFriends(),
-      hydrateNotifications(),
-    ]);
+
+    const load = () =>
+      logged
+        ? Promise.all([
+            hydrateProfiles(),
+            hydrateIdees(),
+            hydrateFriends(),
+            hydrateNotifications(),
+          ])
+        : hydrateIdees();
 
     load()
       .then(() => alive && setReady(true))
-      .catch((err) => alive && setError(err.message));
+      .catch((err) => {
+        if (!alive) return;
+        if (logged) setError(err.message);
+        else setReady(true); // visiteur : on affiche la page quand même
+      });
 
     const timer = setInterval(() => load().catch(() => {}), REFRESH_MS);
     // si la page se ferme, on enregistre d'abord les modifications en attente
-    window.addEventListener("beforeunload", flushProfile);
+    if (logged) window.addEventListener("beforeunload", flushProfile);
 
     return () => {
       alive = false;
       clearInterval(timer);
       window.removeEventListener("beforeunload", flushProfile);
     };
-  }, [logged]);
+  }, [logged, allowed]);
 
-  if (!logged) return <Navigate to="/" replace />;
+  if (!allowed) return <Navigate to="/" replace />;
 
   if (error) {
     return (

@@ -3,7 +3,7 @@
 // hydrateIdees()) permet de les utiliser de façon synchrone ; chaque modification
 // est affichée tout de suite puis envoyée au backend.
 import { getCurrentKey, loadProfile, getDisplayName } from "./ProfileStorage";
-import { api } from "./api";
+import { api, getToken } from "./api";
 
 const EVENT = "bright-ideas-changed";
 
@@ -19,6 +19,9 @@ export const CATEGORIES = [
 
 let cache = [];
 let inflight = 0; // nombre de modifications en cours d'envoi
+
+// Mode visiteur : pas de token = lecture seule
+const isMember = () => Boolean(getToken());
 
 const toMs = (value) => (value ? new Date(value).getTime() : null);
 
@@ -62,7 +65,8 @@ async function refreshAfterError(message) {
   } catch {
     /* ignore */
   }
-  if (message) window.alert(message);
+  // pas d'alerte pour un visiteur
+  if (message && isMember()) window.alert(message);
 }
 
 // envoie une modification au backend, puis exécute onDone(résultat)
@@ -95,6 +99,8 @@ export function subscribeIdees(callback) {
 /* ---------- ajouter / modifier / supprimer (ses propres idées) ---------- */
 
 export function addIdee({ title, category, description, image }) {
+  if (!isMember()) return null;
+
   const me = getCurrentKey();
   const idee = {
     id: tempId(),
@@ -127,6 +133,8 @@ export function addIdee({ title, category, description, image }) {
 }
 
 export function updateIdee(id, { title, category, description, image }) {
+  if (!isMember()) return false;
+
   const idee = cache.find((i) => i.id === id);
   if (!idee || idee.authorKey !== getCurrentKey() || isTemp(id)) return false;
 
@@ -147,6 +155,8 @@ export function updateIdee(id, { title, category, description, image }) {
 }
 
 export function deleteIdee(id) {
+  if (!isMember()) return false;
+
   const idee = cache.find((i) => i.id === id);
   if (!idee || idee.authorKey !== getCurrentKey() || isTemp(id)) return false;
 
@@ -159,10 +169,11 @@ export function deleteIdee(id) {
   return true;
 }
 
-/* ---------- likes, idées sauvegardées, commentaires (tout le monde) ---------- */
+/* ---------- likes, idées sauvegardées, commentaires (membres) ---------- */
 
 function toggleIn(id, field, route) {
-  if (isTemp(id)) return false;
+  if (!isMember() || isTemp(id)) return false;
+
   const me = getCurrentKey();
   setCache(
     cache.map((idee) => {
@@ -182,7 +193,8 @@ export const toggleLike = (id) => toggleIn(id, "likedBy", "like");
 export const toggleSave = (id) => toggleIn(id, "savedBy", "save");
 
 export function addComment(id, text) {
-  if (isTemp(id)) return false;
+  if (!isMember() || isTemp(id)) return false;
+
   const comment = {
     id: tempId(),
     authorKey: getCurrentKey(),
