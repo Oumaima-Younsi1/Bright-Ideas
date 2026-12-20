@@ -8,6 +8,8 @@ import Register from "./pages/Register/Register.jsx";
 import Home from "./pages/Home/Home.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword.jsx";
+import Notifications from "./pages/Notifications/Notifications.jsx";
+import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import AdminDashboard from "./pages/Admin/AdminDashboard.jsx";
 import AdminRoute from "./pages/Admin/AdminRoute.jsx";
 import AppData from "./components/AppData/AppData.jsx";
@@ -22,8 +24,14 @@ function App() {
         <Route element={<AppData />}>
           <Route path="/acceuil" element={<Home />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/notifications" element={<Notifications />} />
         </Route>
         <Route path="/forgot-password" element={<ForgotPassword />} />
+
+        {/* tableau de bord */}
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard/profil" element={<Dashboard view="kpi" />} />
+        <Route path="/dashboard/accueil" element={<Dashboard view="details" />} />
 
         {/* espace administrateur (protégé) */}
         <Route

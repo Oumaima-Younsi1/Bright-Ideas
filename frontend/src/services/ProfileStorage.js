@@ -9,6 +9,7 @@ import {
   saveSession,
 } from "./api";
 import { clearFriends } from "./FriendStorage";
+import { clearNotificationsCache } from "./NotificationStorage";
 
 const GUEST = "guest"; // utilisé quand personne n'est connecté
 
@@ -155,6 +156,7 @@ export function logOutProfile() {
   }
   clearSession();
   clearFriends();
+  clearNotificationsCache();
   profiles = {};
 }
 

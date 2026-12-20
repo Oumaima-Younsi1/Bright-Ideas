@@ -28,6 +28,7 @@ import {
   removeFriend,
 } from "../../services/FriendStorage.js";
 
+import { useUnreadCount } from "../../services/NotificationStorage.js";
 import IdeePost from "../../components/IdeePost/IdeePost";
 
 import IdeeForm, {
@@ -52,12 +53,14 @@ function Avatar({ src, name, className }) {
 const menuItems = [
   { label: "Accueil", icon: "⌂", href: "/acceuil" },
   { label: "Découvrir les idées", icon: "◈", href: "#" },
+  { label: "Tableau de bord", icon: "▦", href: "/dashboard/profil" },
   { label: "Ajouter une idée", icon: "＋", href: "#", action: "add" },
-  { label: "Notifications", icon: "🔔", href: "#" },
+  { label: "Notifications", icon: "🔔", href: "/notifications" },
   { label: "Mon profil", icon: "♙", href: "/profile", active: true },
 ];
 
 function Profile({ isOwnProfile = true }) {
+  const unreadCount = useUnreadCount();
   const [stored] = useState(loadProfile);
 
   const [profile, setProfile] = useState({
@@ -326,6 +329,24 @@ function Profile({ isOwnProfile = true }) {
                   {item.icon}
                 </span>
                 {item.label}
+                {item.label === "Notifications" && unreadCount > 0 && (
+                  <span
+                    style={{
+                      marginLeft: "auto",
+                      minWidth: 22,
+                      padding: "1px 7px",
+                      borderRadius: 999,
+                      background: "#c9531c",
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textAlign: "center",
+                    }}
+                    aria-label={`${unreadCount} non lue(s)`}
+                  >
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </Link>
             ))}
 
