@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
 import styles from "./IdeePost.module.css";
 import {
   toggleLike,
@@ -8,14 +7,13 @@ import {
   formatDate,
 } from "../../services/IdeeStorage";
 import { getInitial } from "../../services/ProfileStorage";
-import { isLoggedIn } from "../../services/authService";
 
 /* Photo, or the first letter of the name when there is no photo */
 function Avatar({ src, name, className }) {
   if (src) return <img className={className} src={src} alt="" />;
   return (
     <span
-      className={`${className} ${styles["avatar-fallback"]}`}
+      className={ `${className} ${styles["avatar-fallback"]}` }
       aria-hidden="true"
     >
       {getInitial(name)}
@@ -25,7 +23,7 @@ function Avatar({ src, name, className }) {
 
 /*
   One idee, shown like a social-media post.
-  - me:           key (email) of the logged-in user (vide pour un visiteur)
+  - me:           key (email) of the logged-in user
   - onEdit/onDelete: only used when the idee belongs to the logged-in user
 */
 function IdeePost({
@@ -41,23 +39,20 @@ function IdeePost({
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [draft, setDraft] = useState("");
 
-  // Mode visiteur : lecture seule
-  const loggedIn = isLoggedIn();
-
-  const isMine = loggedIn && idee.authorKey === me;
-  const liked = loggedIn && idee.likedBy.includes(me);
-  const saved = loggedIn && idee.savedBy.includes(me);
+  const isMine = idee.authorKey === me;
+  const liked = idee.likedBy.includes(me);
+  const saved = idee.savedBy.includes(me);
   const count = idee.comments.length;
 
   const submitComment = (event) => {
     event.preventDefault();
-    if (!loggedIn || !draft.trim()) return;
+    if (!draft.trim()) return;
     addComment(idee.id, draft);
     setDraft("");
   };
 
   return (
-    <article className={styles["post"]}>
+    <article id={`idee-${idee.id}`} className={styles["post"]}>
       <header className={styles["post-head"]}>
         <Avatar
           src={authorAvatar}
@@ -129,41 +124,34 @@ function IdeePost({
         </button>
       </div>
 
-      {loggedIn ? (
-        <div className={styles["post-actions"]}>
-          <button
-            type="button"
-            className={liked ? styles["on"] : ""}
-            aria-pressed={liked}
-            onClick={() => toggleLike(idee.id)}
-          >
-            {liked ? "♥️" : "♡"} J'aime
-          </button>
-          <button type="button" onClick={() => setCommentsOpen(!commentsOpen)}>
-            ✎ Commenter
-          </button>
-          <button
-            type="button"
-            className={saved ? styles["on"] : ""}
-            aria-pressed={saved}
-            onClick={() => toggleSave(idee.id)}
-          >
-            {saved ? "★" : "☆"} Sauvegarder
-          </button>
-        </div>
-      ) : (
-        <p className={styles["visitor-note"]}>
-          <Link to="/">Connectez-vous</Link> pour aimer, commenter ou sauvegarder
-          cette idée.
-        </p>
-      )}
+      <div className={styles["post-actions"]}>
+        <button
+          type="button"
+          className={liked ? styles["on"] : ""}
+          aria-pressed={liked}
+          onClick={() => toggleLike(idee.id)}
+        >
+          {liked ? "♥️" : "♡"} J'aime
+        </button>
+        <button type="button" onClick={() => setCommentsOpen(!commentsOpen)}>
+          ✎ Commenter
+        </button>
+        <button
+          type="button"
+          className={saved ? styles["on"] : ""}
+          aria-pressed={saved}
+          onClick={() => toggleSave(idee.id)}
+        >
+          {saved ? "★" : "☆"} Sauvegarder
+        </button>
+      </div>
 
       {commentsOpen && (
         <div className={styles["comments"]}>
           {idee.comments.map((c) => (
             <div className={styles["comment"]} key={c.id}>
               <Avatar
-                src={loggedIn && c.authorKey === me ? viewerAvatar : ""}
+                src={c.authorKey === me ? viewerAvatar : ""}
                 name={c.authorName}
                 className={styles["comment-avatar"]}
               />
@@ -174,18 +162,16 @@ function IdeePost({
             </div>
           ))}
 
-          {loggedIn && (
-            <form className={styles["comment-form"]} onSubmit={submitComment}>
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Écrire un commentaire..."
-                aria-label="Écrire un commentaire"
-                maxLength={300}
-              />
-              <button type="submit">Publier</button>
-            </form>
-          )}
+          <form className={styles["comment-form"]} onSubmit={submitComment}>
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Écrire un commentaire..."
+              aria-label="Écrire un commentaire"
+              maxLength={300}
+            />
+            <button type="submit">Publier</button>
+          </form>
         </div>
       )}
     </article>
