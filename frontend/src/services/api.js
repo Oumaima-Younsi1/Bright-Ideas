@@ -60,6 +60,10 @@ export async function api(path, { method = "GET", body, keepalive = false } = {}
 
   // session expirée / compte bloqué → retour à la page de connexion
   if (response.status === 401) {
+    // Un visiteur n'a pas de token : on ne le renvoie pas à la connexion
+    if (!getToken()) {
+      throw new Error("Connexion requise.");
+    }
     clearSession();
     window.location.href = "/";
     throw new Error("Session expirée. Veuillez vous reconnecter.");

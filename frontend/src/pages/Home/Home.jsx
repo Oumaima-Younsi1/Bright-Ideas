@@ -21,6 +21,7 @@ import {
 
 import { loadFriends, subscribeFriends } from "../../services/FriendStorage.js";
 import { useUnreadCount } from "../../services/NotificationStorage.js";
+import { isLoggedIn, logout } from "../../services/authService.js";
 import IdeePost from "../../components/IdeePost/IdeePost";
 import IdeeForm, {
   ConfirmDialog,
@@ -29,10 +30,10 @@ import IdeeForm, {
 const menuItems = [
   { label: "Accueil", icon: "⌂", href: "/acceuil", active: true },
   { label: "Découvrir les idées", icon: "◈", href: "#" },
-  { label: "Tableau de bord", icon: "▦", href: "/dashboard/accueil" },
-  { label: "Ajouter une idée", icon: "＋", href: "#", action: "add" },
-  { label: "Notifications", icon: "🔔", href: "/notifications" },
-  { label: "Mon profil", icon: "♙", href: "/profile" },
+  { label: "Tableau de bord", icon: "▦", href: "/dashboard/accueil", member: true },
+  { label: "Ajouter une idée", icon: "＋", href: "#", action: "add", member: true },
+  { label: "Notifications", icon: "🔔", href: "/notifications", member: true },
+  { label: "Mon profil", icon: "♙", href: "/profile", member: true },
 ];
 
 const suggestions = [];
@@ -136,7 +137,8 @@ function BannerArt() {
 
 function Home() {
   const unreadCount = useUnreadCount();
-  const [profile] = useState(loadProfile);
+  const loggedIn = isLoggedIn();
+  const [profile] = useState(() => loadProfile() || {});
   const [myKey] = useState(getCurrentKey);
 
   const [allIdees, setAllIdees] = useState(loadIdees);
@@ -178,11 +180,13 @@ function Home() {
   }, [menuOpen]);
 
   const openNewIdee = () => {
+    if (!loggedIn) return;
     setEditingIdee(null);
     setFormOpen(true);
   };
 
   const openEditIdee = (idee) => {
+    if (!loggedIn) return;
     setEditingIdee(idee);
     setFormOpen(true);
   };
@@ -202,19 +206,19 @@ function Home() {
     );
   };
 
-  const shownName = getDisplayName(profile);
-  const greetName = profile.name || profile.alias;
+  const shownName = loggedIn ? getDisplayName(profile) : "Visiteur";
+  const greetName = loggedIn ? profile.name || profile.alias : "visiteur";
   const initial = getInitial(shownName);
 
   const authorOf = (idee) => {
     const author =
-      idee.authorKey === myKey
+      (loggedIn && idee.authorKey === myKey
         ? profile
-        : getProfileByKey(idee.authorKey);
+        : getProfileByKey(idee.authorKey)) || {};
 
     return {
-      name: getDisplayName(author),
-      avatar: author.avatar,
+      name: getDisplayName(author) || "Membre",
+      avatar: author.avatar || "",
     };
   };
 
@@ -240,6 +244,8 @@ function Home() {
         idee.category === category) &&
       (!friendsOnly || friendKeys.includes(idee.authorKey))
   );
+
+  const visibleMenuItems = menuItems.filter((item) => loggedIn || !item.member);
 
   return (
     <div className={styles["home-layout"]}>
@@ -278,7 +284,7 @@ function Home() {
           />
 
           <nav>
-            {menuItems.map((item) => (
+            {visibleMenuItems.map((item) => (
               <Link
                 key={item.label}
                 to={item.href}
@@ -331,7 +337,10 @@ function Home() {
               to="/"
               tabIndex={menuOpen ? 0 : -1}
               onClick={() => {
-                logOutProfile();
+                if (loggedIn) {
+                  logOutProfile();
+                  logout();
+                }
                 setMenuOpen(false);
               }}
             >
@@ -342,7 +351,7 @@ function Home() {
                 ⇥
               </span>
 
-              Déconnexion
+              {loggedIn ? "Déconnexion" : "Se connecter"}
             </Link>
           </nav>
         </div>
@@ -386,7 +395,7 @@ function Home() {
 
           <div className={styles["top-user"]}>
             <span className={styles["top-avatar"]}>
-              {profile.avatar ? (
+              {loggedIn && profile.avatar ? (
                 <img src={profile.avatar} alt="" />
               ) : (
                 initial
@@ -414,13 +423,19 @@ function Home() {
               Partagez vos idées et découvrez celles de toute la communauté.
             </p>
 
-            <button
+            {loggedIn ? (
+<button
               type="button"
               className={styles["banner-button"]}
               onClick={openNewIdee}
             >
               💡 Partager une idée
             </button>
+            ) : (
+              <Link to="/" className={styles["banner-button"]}>
+                🔑 Se connecter pour partager
+              </Link>
+            )}
           </div>
         </section>
 
@@ -508,7 +523,8 @@ function Home() {
                 role="group"
                 aria-label="Catégories"
               >
-                <button
+                {loggedIn && (
+<button
                   type="button"
                   className={friendsOnly ? styles["chip-on"] : ""}
                   aria-pressed={friendsOnly}
@@ -516,6 +532,7 @@ function Home() {
                 >
                   ♧ Mes amis
                 </button>
+                )}
 
                 {categories.map((name) => (
                   <button
@@ -541,7 +558,8 @@ function Home() {
                   <>
                     Aucune idée partagée pour l'instant.
 
-                    <div>
+                    {loggedIn && (
+<div>
                       <button
                         type="button"
                         className={styles["add-idee"]}
@@ -550,6 +568,7 @@ function Home() {
                         ＋ Partager la première idée
                       </button>
                     </div>
+                    )}
                   </>
                 ) : friendsOnly ? (
                   "Tes amis n'ont pas encore partagé d'idée (ou tu n'as pas encore d'amis)."
@@ -567,12 +586,12 @@ function Home() {
                   <IdeePost
                     key={idee.id}
                     idee={idee}
-                    me={myKey}
+                    me={loggedIn ? myKey : ""}
                     authorName={author.name}
                     authorAvatar={author.avatar}
-                    viewerAvatar={profile.avatar}
-                    onEdit={openEditIdee}
-                    onDelete={setIdeeToDelete}
+                    viewerAvatar={loggedIn ? profile.avatar : ""}
+                    onEdit={loggedIn ? openEditIdee : undefined}
+                    onDelete={loggedIn ? setIdeeToDelete : undefined}
                   />
                 );
               })}
@@ -624,7 +643,7 @@ function Home() {
       </main>
 
       {/* ADD / EDIT IDEA */}
-      {formOpen && (
+      {loggedIn && formOpen && (
         <IdeeForm
           idee={editingIdee}
           onClose={() => setFormOpen(false)}
@@ -632,7 +651,7 @@ function Home() {
       )}
 
       {/* DELETE CONFIRMATION */}
-      {ideeToDelete && (
+      {loggedIn && ideeToDelete && (
         <ConfirmDialog
           title="Supprimer cette idée ?"
           text={`« ${ideeToDelete.title} » sera supprimée définitivement, avec ses commentaires et ses J'aime.`}
