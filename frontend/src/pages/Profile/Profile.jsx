@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "./Profile.module.css";
@@ -29,6 +28,7 @@ import {
 } from "../../services/FriendStorage.js";
 
 import { useUnreadCount } from "../../services/NotificationStorage.js";
+import { logout } from "../../services/authService.js";
 import IdeePost from "../../components/IdeePost/IdeePost";
 
 import IdeeForm, {
@@ -355,6 +355,7 @@ function Profile({ isOwnProfile = true }) {
               tabIndex={menuOpen ? 0 : -1}
               onClick={() => {
                 logOutProfile();
+                logout(); // ferme aussi la session (token) lue par ProtectedRoute
                 setMenuOpen(false);
               }}
             >
@@ -866,15 +867,38 @@ function Profile({ isOwnProfile = true }) {
                 </p>
               )}
 
-              <div className={styles["friends-avatars"]}>
-                {friends.slice(0, 6).map((friend) => (
-                  <Avatar
-                    key={friend.email}
-                    src={friend.avatar}
-                    name={getDisplayName(friend)}
-                    className={styles["friend-mini"]}
-                  />
-                ))}
+              {/* photo + nom de chaque ami (6 maximum) */}
+              <div
+                className={styles["friends-avatars"]}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  gap: 10,
+                }}
+              >
+                {friends.slice(0, 6).map((friend) => {
+                  const friendName = getDisplayName(friend);
+
+                  return (
+                    <div
+                      key={friend.email}
+                      title={friendName}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                      }}
+                    >
+                      <Avatar
+                        src={friend.avatar}
+                        name={friendName}
+                        className={styles["friend-mini"]}
+                      />
+                      <span style={{ fontSize: 14 }}>{friendName}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </aside>
