@@ -19,7 +19,8 @@ import {
 } from "../../services/IdeeStorage.js";
 
 import { loadFriends, subscribeFriends } from "../../services/FriendStorage.js";
-import BarreRecherche from "../../components/BarreRecherche/BarreRecherche";
+import { useUnreadCount } from "../../services/NotificationStorage.js";
+import NotificationBell from "../../components/NotificationBell/NotificationBell";
 import IdeePost from "../../components/IdeePost/IdeePost";
 import IdeeForm, {
   ConfirmDialog,
@@ -28,8 +29,9 @@ import IdeeForm, {
 const menuItems = [
   { label: "Accueil", icon: "⌂", href: "/acceuil", active: true },
   { label: "Découvrir les idées", icon: "◈", href: "#" },
+  { label: "Tableau de bord", icon: "▦", href: "/dashboard/accueil" },
   { label: "Ajouter une idée", icon: "＋", href: "#", action: "add" },
-  { label: "Notifications", icon: "🔔", href: "#" },
+  { label: "Notifications", icon: "🔔", href: "/notifications" },
   { label: "Mon profil", icon: "♙", href: "/profile" },
 ];
 
@@ -133,6 +135,7 @@ function BannerArt() {
 }
 
 function Home() {
+  const unreadCount = useUnreadCount();
   const [profile] = useState(loadProfile);
   const [myKey] = useState(getCurrentKey);
 
@@ -238,18 +241,6 @@ function Home() {
       (!friendsOnly || friendKeys.includes(idee.authorKey))
   );
 
-  // clic dans le panneau de recherche : on affiche la catégorie choisie, puis on descend jusqu'à l'idée
-  const choisirDepuisRecherche = (categorie, idee) => {
-    setCategory(categorie);
-    setFriendsOnly(false);
-    setTimeout(() => {
-      const cible =
-        (idee && document.getElementById(`idee-${idee.id}`)) ||
-        document.getElementById("liste-idees");
-      cible?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 80);
-  };
-
   return (
     <div className={styles["home-layout"]}>
 
@@ -315,6 +306,24 @@ function Home() {
                 </span>
 
                 {item.label}
+                {item.label === "Notifications" && unreadCount > 0 && (
+                  <span
+                    style={{
+                      marginLeft: "auto",
+                      minWidth: 22,
+                      padding: "1px 7px",
+                      borderRadius: 999,
+                      background: "#c9531c",
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textAlign: "center",
+                    }}
+                    aria-label={`${unreadCount} non lue(s)`}
+                  >
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </Link>
             ))}
 
@@ -370,9 +379,14 @@ function Home() {
             </span>
           </div>
 
-          <BarreRecherche idees={allIdees} onChoisir={choisirDepuisRecherche} />
+          <input
+            type="search"
+            placeholder="⌕  Rechercher une idée..."
+          />
 
           <div className={styles["top-user"]}>
+            <NotificationBell />
+
             <span className={styles["top-avatar"]}>
               {profile.avatar ? (
                 <img src={profile.avatar} alt="" />
@@ -480,7 +494,7 @@ function Home() {
         <div className={styles["home-content"]}>
 
           {/* ALL IDEAS */}
-          <section id="liste-idees" className={styles["feed"]}>
+          <section className={styles["feed"]}>
             <div className={styles["section-heading"]}>
               <div>
                 <h2>Toutes les idées</h2>
