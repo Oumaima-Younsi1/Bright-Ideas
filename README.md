@@ -7,7 +7,8 @@ Application web de partage d'idées : React (Vite) + Spring Boot + MongoDB.
 ```
 frontend/src
 ├── pages/        Login, Register, ForgotPassword, Home (accueil), Profile, Dashboard, Notifications, Admin
-├── components/   Header, IdeePost, IdeeForm, PasswordInput, AppData (chargement des données)
+├── components/   Header, IdeePost, IdeeForm, PasswordInput, AppData (chargement des données),
+│                 ProtectedRoute (pages réservées aux membres), MemberOnly (contenu réservé aux membres)
 ├── services/     api.js, authService, adminService, ProfileStorage, IdeeStorage, FriendStorage, NotificationStorage
 └── assets/       logos et images
 
@@ -24,6 +25,13 @@ backend/bright-Ideas/src/main/java/com/brightideas/bright_ideas
 
 1. Backend : définir `MONGODB_URI` (MongoDB Atlas) puis `./mvnw spring-boot:run` dans `backend/bright-Ideas`.
 2. Frontend : `npm install` puis `npm run dev` dans `frontend` (http://localhost:5173).
+
+## Mode visiteur
+
+- Le lien « Continuer en tant que visiteur » (page de connexion) ouvre `/acceuil` en lecture seule.
+- Un visiteur voit les idées, mais ne peut ni aimer, ni commenter, ni sauvegarder, ni publier.
+- `/profile`, `/notifications` et `/dashboard` sont réservés aux membres (`ProtectedRoute`).
+- L'accueil est adapté aux téléphones (affichage mobile).
 
 ## Données enregistrées dans MongoDB
 
