@@ -18,7 +18,8 @@ import {
   deleteIdee,
 } from "../../services/IdeeStorage.js";
 
-import { loadFriends, subscribeFriends } from "../../services/FriendStorage.js";
+import { loadFriends, loadSuggestions, subscribeFriends, addFriend } from "../../services/FriendStorage.js";
+import { isLoggedIn } from "../../services/authService.js";
 import { useUnreadCount } from "../../services/NotificationStorage.js";
 import NotificationBell from "../../components/NotificationBell/NotificationBell";
 import IdeePost from "../../components/IdeePost/IdeePost";
@@ -35,7 +36,6 @@ const menuItems = [
   { label: "Mon profil", icon: "♙", href: "/profile" },
 ];
 
-const suggestions = [];
 
 /* Decorative banner art */
 function BannerArt() {
@@ -147,7 +147,11 @@ function Home() {
   // option « idées de mes amis » (la liste d'amis vient de MongoDB)
   const [friendsOnly, setFriendsOnly] = useState(false);
   const [friends, setFriends] = useState(loadFriends);
-  useEffect(() => subscribeFriends(() => setFriends(loadFriends())), []);
+  const [suggestions, setSuggestions] = useState(loadSuggestions);
+  useEffect(() => subscribeFriends(() => {
+    setFriends(loadFriends());
+    setSuggestions(loadSuggestions());
+  }), []);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingIdee, setEditingIdee] = useState(null);
@@ -202,7 +206,8 @@ function Home() {
     );
   };
 
-  const shownName = getDisplayName(profile);
+  const isVisitor = !isLoggedIn();
+  const shownName = isVisitor ? "Visiteur" : getDisplayName(profile);
   const greetName = profile.name || profile.alias;
   const initial = getInitial(shownName);
 
@@ -591,30 +596,25 @@ function Home() {
 
                 <ul>
                   {suggestions.map((person) => (
-                    <li key={person.id}>
-                      <img
-                        src={person.avatar}
-                        alt=""
-                      />
+                    <li key={person.email}>
+                      {person.avatar ? (
+                        <img src={person.avatar} alt="" />
+                      ) : (
+                        <span className={styles["top-avatar"]} aria-hidden="true">
+                          {getInitial(getDisplayName(person))}
+                        </span>
+                      )}
 
                       <div>
-                        <strong>{person.name}</strong>
-                        <span>{person.note}</span>
+                        <strong>{getDisplayName(person)}</strong>
+                        <span>{person.role || person.alias || ""}</span>
                       </div>
 
                       <button
                         type="button"
-                        className={
-                          followed.includes(person.id)
-                            ? styles["followed"]
-                            : ""
-                        }
-                        aria-pressed={followed.includes(person.id)}
-                        onClick={() => toggleFollow(person.id)}
+                        onClick={() => addFriend(person.email).catch(() => {})}
                       >
-                        {followed.includes(person.id)
-                          ? "✓ Abonné"
-                          : "Suivre"}
+                        ＋ Ajouter
                       </button>
                     </li>
                   ))}

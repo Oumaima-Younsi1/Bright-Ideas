@@ -21,7 +21,7 @@ public class FriendService {
 
     /** Mes amis. */
     public List<ProfileDto> friends(User me) {
-        List<String> keys = me.getFriends();
+        List<String> keys = normalizedFriends(me);
         return users.findAll().stream()
                 .filter(u -> keys.contains(key(u)))
                 .map(this::toProfile)
@@ -30,10 +30,17 @@ public class FriendService {
 
     /** Les autres utilisateurs que je peux ajouter (ni moi, ni mes amis, ni les comptes bloqués). */
     public List<ProfileDto> suggestions(User me) {
-        List<String> keys = me.getFriends();
+        List<String> keys = normalizedFriends(me);
         return users.findAll().stream()
                 .filter(u -> !key(u).equals(key(me)) && !keys.contains(key(u)) && !u.isBlocked())
                 .map(this::toProfile)
+                .toList();
+    }
+
+    private List<String> normalizedFriends(User me) {
+        return me.getFriends().stream()
+                .filter(e -> e != null && !e.isBlank())
+                .map(e -> e.trim().toLowerCase())
                 .toList();
     }
 

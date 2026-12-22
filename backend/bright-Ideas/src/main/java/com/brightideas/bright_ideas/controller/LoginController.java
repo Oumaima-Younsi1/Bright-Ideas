@@ -31,4 +31,9 @@ public class LoginController {
                     .body(e.getMessage());
         }
     }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        return ResponseEntity.ok("Déconnexion réussie.");
+    }
 }
