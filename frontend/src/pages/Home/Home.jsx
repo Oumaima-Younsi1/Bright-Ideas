@@ -22,6 +22,7 @@ import { loadFriends, loadSuggestions, subscribeFriends, addFriend } from "../..
 import { isLoggedIn } from "../../services/authService.js";
 import { useUnreadCount } from "../../services/NotificationStorage.js";
 import NotificationBell from "../../components/NotificationBell/NotificationBell";
+import BarreRecherche from "../../components/BarreRecherche/BarreRecherche";
 import IdeePost from "../../components/IdeePost/IdeePost";
 import IdeeForm, {
   ConfirmDialog,
@@ -246,6 +247,18 @@ function Home() {
       (!friendsOnly || friendKeys.includes(idee.authorKey))
   );
 
+  // clic dans le panneau de recherche : on affiche la catégorie choisie, puis on descend jusqu'à l'idée
+  const choisirDepuisRecherche = (categorie, idee) => {
+    setCategory(categorie);
+    setFriendsOnly(false);
+    setTimeout(() => {
+      const cible =
+        (idee && document.getElementById(`idee-${idee.id}`)) ||
+        document.getElementById("liste-idees");
+      cible?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  };
+
   return (
     <div className={styles["home-layout"]}>
 
@@ -384,10 +397,7 @@ function Home() {
             </span>
           </div>
 
-          <input
-            type="search"
-            placeholder="⌕  Rechercher une idée..."
-          />
+          <BarreRecherche idees={allIdees} onChoisir={choisirDepuisRecherche} />
 
           <div className={styles["top-user"]}>
             <NotificationBell />
@@ -499,7 +509,7 @@ function Home() {
         <div className={styles["home-content"]}>
 
           {/* ALL IDEAS */}
-          <section className={styles["feed"]}>
+          <section id="liste-idees" className={styles["feed"]}>
             <div className={styles["section-heading"]}>
               <div>
                 <h2>Toutes les idées</h2>
