@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import styles from "./Profile.module.css";
 
 import {
@@ -30,6 +30,7 @@ import {
 import { useUnreadCount } from "../../services/NotificationStorage.js";
 import { logout } from "../../services/authService.js";
 import IdeePost from "../../components/IdeePost/IdeePost";
+import BarreRecherche from "../../components/BarreRecherche/BarreRecherche";
 
 import IdeeForm, {
   ConfirmDialog,
@@ -91,6 +92,7 @@ function Profile({ isOwnProfile = true }) {
   const [activeTab, setActiveTab] = useState("idees");
   const [sort, setSort] = useState("recent");
   const [myKey] = useState(getCurrentKey);
+  const navigate = useNavigate();
   const [allIdees, setAllIdees] = useState(loadIdees);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -391,9 +393,13 @@ function Profile({ isOwnProfile = true }) {
             </span>
           </div>
 
-          <input
-            type="search"
-            placeholder="⌕  Rechercher une idée..."
+          <BarreRecherche
+            idees={allIdees}
+            onChoisir={(categorie, idee) =>
+              navigate("/acceuil", {
+                state: { recherche: { categorie, ideeId: idee?.id } },
+              })
+            }
           />
 
           <div className={styles["top-user"]}>

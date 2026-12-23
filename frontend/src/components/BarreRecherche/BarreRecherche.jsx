@@ -2,23 +2,45 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./BarreRecherche.module.css";
 import { CATEGORIES } from "../../services/IdeeStorage";
 
-const NB_IDEES_PAR_CATEGORIE = 3;
+const NB_RESULTATS_MAX = 30;
 
 // minuscules et sans accents : « energie » trouve « énergie »
 const sansAccents = (texte = "") => texte.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
 const motsDe = (texte) => sansAccents(texte).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
+// petite icône de chaque catégorie (tuiles façon Pinterest)
+const ICONES = {
+  environnement: "🌱",
+  technologie: "💻",
+  innovation: "💡",
+  education: "🎓",
+  sante: "🩺",
+  societe: "🤝",
+  autre: "✨",
+};
+const iconeDe = (categorie) => ICONES[sansAccents(categorie)] || "💡";
+
+// une idée correspond-elle à tous les mots tapés ? (titre, description, auteur, catégorie)
+const correspond = (idee, mots) => {
+  const texte = sansAccents(
+    `${idee.title} ${idee.description} ${idee.authorName || ""} ${idee.category || "Autre"}`
+  );
+  return mots.every((mot) => texte.includes(mot));
+};
+
 /*
   Barre « Rechercher une idée ».
-  Un clic sur la barre ouvre un panneau « Découvrir » : chaque catégorie avec ses idées.
-  On peut taper pour filtrer (titre, description, auteur ou catégorie).
+  Un clic sur la barre ouvre un panneau « Découvrir » avec les catégories en tuiles.
+  - Clic sur une catégorie : on voit ses idées, et on peut chercher dedans en tapant.
+  - Sans catégorie choisie : on peut taper pour chercher dans toutes les idées.
   - idees : toutes les idées (celles de la page d'accueil)
-  - onChoisir(categorie, idee) : appelé quand on clique sur une catégorie (idee absente)
-    ou sur une idée
+  - onChoisir(categorie, idee) : appelé quand on clique sur une idée,
+    ou sur « Voir sur la page » (idee absente)
 */
 function BarreRecherche({ idees, onChoisir }) {
   const [valeur, setValeur] = useState("");
   const [ouvert, setOuvert] = useState(false);
+  const [categorieOuverte, setCategorieOuverte] = useState(null);
   const conteneurRef = useRef(null);
   const champRef = useRef(null);
 
@@ -44,36 +66,93 @@ function BarreRecherche({ idees, onChoisir }) {
     };
   }, [ouvert]);
 
-  const recherche = valeur.trim() !== "";
+  const mots = useMemo(() => motsDe(valeur), [valeur]);
+  const recherche = mots.length > 0;
 
-  // idées regroupées par catégorie (les plus récentes d'abord), filtrées par la recherche
+  // toutes les catégories avec leurs idées (les plus récentes d'abord) ;
+  // celles qui ont des idées passent avant les catégories vides
   const groupes = useMemo(() => {
-    const mots = motsDe(valeur);
     const parCategorie = new Map();
     const recentesDabord = [...idees].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
     recentesDabord.forEach((idee) => {
       const categorie = idee.category || "Autre";
-      const texte = sansAccents(`${idee.title} ${idee.description} ${idee.authorName || ""} ${categorie}`);
-      if (!mots.every((mot) => texte.includes(mot))) return;
       if (!parCategorie.has(categorie)) parCategorie.set(categorie, []);
       parCategorie.get(categorie).push(idee);
     });
 
-    // ordre des catégories : celles du formulaire d'abord, puis les autres
-    const ordre = [...CATEGORIES, ...parCategorie.keys()];
-    return [...new Set(ordre)]
-      .filter((nom) => parCategorie.has(nom))
-      .map((nom) => ({ nom, liste: parCategorie.get(nom) }));
-  }, [valeur, idees]);
+    return [...new Set([...CATEGORIES, ...parCategorie.keys()])]
+      .map((nom, rang) => ({ nom, rang, liste: parCategorie.get(nom) || [] }))
+      .sort((a, b) => Number(b.liste.length > 0) - Number(a.liste.length > 0));
+  }, [idees]);
+
+  const groupeOuvert = groupes.find((g) => g.nom === categorieOuverte);
+
+  // idées affichées : celles de la catégorie ouverte, ou toutes les idées si on tape sans catégorie
+  const resultats = useMemo(() => {
+    if (groupeOuvert) return groupeOuvert.liste.filter((idee) => correspond(idee, mots));
+    if (!recherche) return [];
+    return groupes
+      .flatMap((g) => g.liste)
+      .filter((idee) => correspond(idee, mots))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .slice(0, NB_RESULTATS_MAX);
+  }, [groupeOuvert, groupes, mots, recherche]);
+
+  // catégories dont le nom correspond à ce qu'on tape
+  const categoriesTrouvees =
+    recherche && !groupeOuvert
+      ? groupes.filter((g) => mots.every((mot) => sansAccents(g.nom).includes(mot)))
+      : [];
+
+  const ouvrirCategorie = (nom) => {
+    setCategorieOuverte(nom);
+    setValeur("");
+    champRef.current?.focus();
+  };
+
+  const quitterCategorie = () => {
+    setCategorieOuverte(null);
+    setValeur("");
+    champRef.current?.focus();
+  };
 
   const choisir = (categorie, idee) => {
     setOuvert(false);
+    setCategorieOuverte(null);
+    setValeur("");
     champRef.current?.blur();
     onChoisir(categorie, idee);
   };
 
-  const maximum = recherche ? NB_IDEES_PAR_CATEGORIE + 2 : NB_IDEES_PAR_CATEGORIE;
+  const titreChamp = categorieOuverte
+    ? `Rechercher dans ${categorieOuverte}…`
+    : "Rechercher une idée…";
+
+  const ligneIdee = (idee, afficherCategorie) => (
+    <li key={idee.id}>
+      <button
+        type="button"
+        className={styles["idee"]}
+        onClick={() => choisir(idee.category || "Autre", idee)}
+      >
+        <span className={`${styles["miniature"]} ${idee.image ? "" : styles["miniature-vide"]}`}>
+          {idee.image ? <img src={idee.image} alt="" loading="lazy" /> : "💡"}
+        </span>
+
+        <span className={styles["idee-texte"]}>
+          <span className={styles["idee-titre"]}>{idee.title}</span>
+          <span className={styles["idee-auteur"]}>
+            {afficherCategorie && (
+              <span className={styles["etiquette"]}>{idee.category || "Autre"}</span>
+            )}
+            <span>par {idee.authorName}</span>
+            <span>♥ {idee.likedBy?.length || 0}</span>
+          </span>
+        </span>
+      </button>
+    </li>
+  );
 
   return (
     <div className={styles["boite"]} ref={conteneurRef} role="search">
@@ -83,12 +162,26 @@ function BarreRecherche({ idees, onChoisir }) {
           <line x1="12.6" y1="12.6" x2="17" y2="17" />
         </svg>
 
+        {categorieOuverte && (
+          <span className={styles["puce"]}>
+            {iconeDe(categorieOuverte)} {categorieOuverte}
+            <button
+              type="button"
+              className={styles["puce-fermer"]}
+              aria-label={`Quitter la catégorie ${categorieOuverte}`}
+              onClick={quitterCategorie}
+            >
+              ✕
+            </button>
+          </span>
+        )}
+
         <input
           ref={champRef}
           type="text"
           value={valeur}
-          placeholder="Rechercher une idée…"
-          aria-label="Rechercher une idée"
+          placeholder={titreChamp}
+          aria-label={titreChamp}
           aria-expanded={ouvert}
           autoComplete="off"
           maxLength={100}
@@ -98,6 +191,10 @@ function BarreRecherche({ idees, onChoisir }) {
           }}
           onFocus={() => setOuvert(true)}
           onClick={() => setOuvert(true)}
+          onKeyDown={(e) => {
+            // Retour arrière sur une barre vide : on quitte la catégorie
+            if (e.key === "Backspace" && valeur === "" && categorieOuverte) quitterCategorie();
+          }}
         />
 
         {valeur && (
@@ -117,41 +214,115 @@ function BarreRecherche({ idees, onChoisir }) {
 
       {ouvert && (
         <div className={styles["panneau"]} role="region" aria-label="Découvrir les idées">
-          {groupes.length === 0 ? (
-            <p className={styles["vide"]}>
-              {idees.length === 0
-                ? "Aucune idée partagée pour l'instant."
-                : "Aucune idée ne correspond à votre recherche."}
-            </p>
-          ) : (
-            <p className={styles["titre"]}>{recherche ? "Résultats" : "Découvrir par catégorie"}</p>
-          )}
+          {/* 1) une catégorie est ouverte : ses idées */}
+          {groupeOuvert && (
+            <>
+              <div className={styles["entete"]}>
+                <button type="button" className={styles["retour"]} onClick={quitterCategorie}>
+                  ‹ Catégories
+                </button>
+                <span className={styles["entete-nom"]}>
+                  {iconeDe(groupeOuvert.nom)} {groupeOuvert.nom}
+                </span>
+                <span className={styles["nombre"]}>{groupeOuvert.liste.length}</span>
+              </div>
 
-          {groupes.map(({ nom, liste }) => (
-            <section key={nom} className={styles["groupe"]}>
-              <button type="button" className={styles["categorie"]} onClick={() => choisir(nom)}>
-                <span>{nom}</span>
-                <span className={styles["nombre"]}>{liste.length}</span>
-              </button>
+              {resultats.length === 0 ? (
+                <p className={styles["vide"]}>
+                  {groupeOuvert.liste.length === 0
+                    ? "Aucune idée dans cette catégorie pour l'instant."
+                    : "Aucune idée ne correspond à votre recherche."}
+                </p>
+              ) : (
+                <ul className={styles["liste"]}>{resultats.map((idee) => ligneIdee(idee, false))}</ul>
+              )}
 
-              <ul>
-                {liste.slice(0, maximum).map((idee) => (
-                  <li key={idee.id}>
-                    <button type="button" className={styles["idee"]} onClick={() => choisir(nom, idee)}>
-                      <span className={styles["idee-titre"]}>{idee.title}</span>
-                      <span className={styles["idee-auteur"]}>par {idee.authorName}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-
-              {liste.length > maximum && (
-                <button type="button" className={styles["voir-tout"]} onClick={() => choisir(nom)}>
-                  Voir les {liste.length} idées
+              {groupeOuvert.liste.length > 0 && (
+                <button
+                  type="button"
+                  className={styles["voir-tout"]}
+                  onClick={() => choisir(groupeOuvert.nom)}
+                >
+                  Voir ces idées sur la page
                 </button>
               )}
-            </section>
-          ))}
+            </>
+          )}
+
+          {/* 2) on tape sans catégorie : résultats dans toutes les idées */}
+          {!groupeOuvert && recherche && (
+            <>
+              {categoriesTrouvees.length > 0 && (
+                <div className={styles["pastilles"]}>
+                  {categoriesTrouvees.map((g) => (
+                    <button
+                      key={g.nom}
+                      type="button"
+                      className={styles["pastille"]}
+                      onClick={() => ouvrirCategorie(g.nom)}
+                    >
+                      {iconeDe(g.nom)} {g.nom}
+                      <span className={styles["nombre"]}>{g.liste.length}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {resultats.length === 0 ? (
+                <p className={styles["vide"]}>Aucune idée ne correspond à votre recherche.</p>
+              ) : (
+                <>
+                  <p className={styles["titre"]}>Résultats</p>
+                  <ul className={styles["liste"]}>{resultats.map((idee) => ligneIdee(idee, true))}</ul>
+                </>
+              )}
+            </>
+          )}
+
+          {/* 3) rien de tapé : les catégories en tuiles */}
+          {!groupeOuvert && !recherche && (
+            <>
+              <p className={styles["titre"]}>Découvrir par catégorie</p>
+
+              <div className={styles["tuiles"]}>
+                {groupes.map((g) => {
+                  const images = g.liste.filter((idee) => idee.image).slice(0, 3);
+                  return (
+                    <button
+                      key={g.nom}
+                      type="button"
+                      className={`${styles["tuile"]} ${styles[`teinte-${g.rang % 6}`]} ${
+                        g.liste.length === 0 ? styles["tuile-vide"] : ""
+                      }`}
+                      aria-label={`${g.nom}, ${g.liste.length} idée${g.liste.length > 1 ? "s" : ""}`}
+                      onClick={() => ouvrirCategorie(g.nom)}
+                    >
+                      {images.length > 0 ? (
+                        <span className={`${styles["mosaique"]} ${styles[`mosaique-${images.length}`]}`}>
+                          {images.map((idee) => (
+                            <img key={idee.id} src={idee.image} alt="" loading="lazy" />
+                          ))}
+                        </span>
+                      ) : (
+                        <span className={styles["tuile-icone"]} aria-hidden="true">
+                          {iconeDe(g.nom)}
+                        </span>
+                      )}
+
+                      <span className={styles["tuile-texte"]}>
+                        <span className={styles["tuile-nom"]}>{g.nom}</span>
+                        <span className={styles["tuile-nombre"]}>
+                          {g.liste.length === 0
+                            ? "Aucune idée"
+                            : `${g.liste.length} idée${g.liste.length > 1 ? "s" : ""}`}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

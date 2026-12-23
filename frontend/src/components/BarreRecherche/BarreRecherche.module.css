@@ -5,8 +5,21 @@
   max-width: 520px;
 }
 
+/* la barre ronde : icône, puce de catégorie, champ, bouton effacer */
 .champ {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 46px;
+  border: 1px solid #efddc8;
+  border-radius: 30px;
+  background: #fffdfa;
+}
+
+.champ:focus-within {
+  border-color: #b98249;
+  box-shadow: 0 0 0 3px #b9824926;
 }
 
 .icone {
@@ -23,15 +36,19 @@
   pointer-events: none;
 }
 
-/* « .boite .champ input » l'emporte sur le style « .topbar input » de la page d'accueil */
+/* « .boite .champ input » l'emporte sur le style « .topbar input » des pages */
 .boite .champ input {
-  width: 100%;
+  flex: 1;
+  min-width: 60px;
+  width: auto;
   max-width: none;
-  padding: 13px 44px 13px 46px;
-  border: 1px solid #efddc8;
-  border-radius: 30px;
-  background: #fffdfa;
+  padding: 13px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: #482b1c;
+  outline: none;
+  box-shadow: none;
 }
 
 .boite .champ input::placeholder {
@@ -40,16 +57,48 @@
 }
 
 .boite .champ input:focus {
-  border-color: #b98249;
+  border: none;
+  box-shadow: none;
+}
+
+.puce {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 55%;
+  padding: 4px 4px 4px 10px;
+  border-radius: 20px;
+  background: #94521e;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.puce-fermer {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff33;
+  color: #fff;
+  font-size: 10px;
+  display: grid;
+  place-items: center;
+}
+
+.puce-fermer:hover {
+  background: #ffffff59;
 }
 
 .effacer {
-  position: absolute;
-  right: 8px;
-  top: 50%;
+  flex-shrink: 0;
   width: 30px;
   height: 30px;
-  transform: translateY(-50%);
   border: none;
   border-radius: 50%;
   background: transparent;
@@ -70,63 +119,29 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  width: max(100%, 360px);
-  max-height: min(70vh, 520px);
+  width: min(640px, calc(100vw - 48px));
+  max-height: min(75vh, 600px);
   overflow-y: auto;
-  padding: 8px 8px 12px;
+  padding: 12px;
   text-align: left;
   background: #fffdf9;
   border: 1px solid #eedbc5;
-  border-radius: 18px;
-  box-shadow: 0 16px 40px #5a2f1128;
+  border-radius: 20px;
+  box-shadow: 0 18px 44px #5a2f1133;
   z-index: 40;
 }
 
 .titre {
-  margin: 6px 10px 4px;
-  font-size: 12px;
+  margin: 2px 4px 10px;
+  font-size: 13px;
   font-weight: 600;
   color: #8a6c54;
 }
 
 .vide {
-  margin: 10px;
+  margin: 14px 6px;
   font-size: 14px;
   color: #80634d;
-}
-
-.groupe {
-  padding: 4px 0 6px;
-}
-
-.groupe + .groupe {
-  border-top: 1px solid #f1e4d5;
-}
-
-.groupe ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.categorie {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: #94521e;
-  font-size: 15px;
-  font-weight: 700;
-  text-align: left;
-}
-
-.categorie:hover {
-  background: #f6e5d0;
 }
 
 .nombre {
@@ -138,44 +153,272 @@
   font-weight: 600;
 }
 
-.idee {
+/* CATÉGORIES EN TUILES (façon Pinterest) */
+
+.tuiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.tuile {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: none;
+  border-radius: 16px;
+  overflow: hidden;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.tuile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px #5a2f1140;
+}
+
+.tuile:focus-visible {
+  outline: 3px solid #94521e;
+  outline-offset: 2px;
+}
+
+.tuile-vide {
+  opacity: 0.6;
+}
+
+/* dégradés chauds, un par catégorie */
+.teinte-0 { background: linear-gradient(135deg, #8e501f, #d39a5c); }
+.teinte-1 { background: linear-gradient(135deg, #5a2f11, #a8642a); }
+.teinte-2 { background: linear-gradient(135deg, #7a4317, #cf8a3d); }
+.teinte-3 { background: linear-gradient(135deg, #5f4f26, #b39b52); }
+.teinte-4 { background: linear-gradient(135deg, #8a3d1c, #cf7447); }
+.teinte-5 { background: linear-gradient(135deg, #4a2a18, #94603f); }
+
+.tuile-icone {
+  position: absolute;
+  inset: 0 0 28% 0;
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  filter: drop-shadow(0 3px 6px #0000002e);
+}
+
+/* mosaïque des images des idées de la catégorie */
+.mosaique {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 2px;
+  background: #3a1f0c;
+}
+
+.mosaique img {
   width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  min-height: 0;
+}
+
+.mosaique-1 {
+  grid-template-columns: 1fr;
+}
+
+.mosaique-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.mosaique-3 {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.mosaique-3 img:first-child {
+  grid-row: 1 / span 2;
+}
+
+/* nom + nombre d'idées, lisibles sur n'importe quelle image */
+.tuile-texte {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 26px 10px 9px;
+  background: linear-gradient(to top, #2a140699, #2a140600);
+}
+
+.tuile-nom {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px #00000066;
+}
+
+.tuile-nombre {
+  font-size: 12px;
+  opacity: 0.92;
+  text-shadow: 0 1px 3px #00000066;
+}
+
+/* CATÉGORIE OUVERTE */
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.retour {
+  padding: 6px 12px;
+  border: 1px solid #eedbc5;
+  border-radius: 20px;
+  background: #fff8ef;
+  color: #94521e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.retour:hover {
+  background: #f6e5d0;
+}
+
+.entete-nom {
+  font-size: 16px;
+  font-weight: 700;
+  color: #482b1c;
+}
+
+.liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 7px 10px 7px 18px;
+}
+
+.idee {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: 14px;
   background: transparent;
   color: #482b1c;
   text-align: left;
 }
 
-.idee:hover {
+.idee:hover,
+.idee:focus-visible {
   background: #f6e5d0;
+}
+
+.miniature {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #eedbc5;
+}
+
+.miniature img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.miniature-vide {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  background: linear-gradient(135deg, #f3d9b0, #e3b67a);
+}
+
+.idee-texte {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .idee-titre {
   font-size: 14px;
-  line-height: 1.35;
+  font-weight: 600;
+  line-height: 1.3;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .idee-auteur {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
   font-size: 12px;
   color: #94775d;
 }
 
+.etiquette {
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: #fff1d9;
+  color: #6e481e;
+  font-weight: 600;
+}
+
 .voir-tout {
-  margin: 2px 0 0 18px;
-  padding: 5px 10px;
-  border: none;
-  background: none;
-  color: #94521e;
+  display: block;
+  margin: 10px auto 2px;
+  padding: 8px 16px;
+  border: 1px solid #c99b6d;
+  border-radius: 22px;
+  background: #fff5e8;
+  color: #835027;
   font-size: 13px;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+
+.voir-tout:hover {
+  background: #f6e5d0;
+}
+
+/* catégories qui correspondent à la recherche */
+.pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid #eedbc5;
+  border-radius: 20px;
+  background: #fff8ef;
+  color: #684329;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pastille:hover {
+  background: #f6e5d0;
 }
 
 /* Sur téléphone, le panneau prend toute la largeur de l'écran */
@@ -187,5 +430,9 @@
     right: 12px;
     width: auto;
     max-height: calc(100vh - 100px);
+  }
+
+  .tuiles {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
