@@ -192,7 +192,7 @@ function toggleIn(id, field, route) {
 export const toggleLike = (id) => toggleIn(id, "likedBy", "like");
 export const toggleSave = (id) => toggleIn(id, "savedBy", "save");
 
-export function addComment(id, text) {
+export function addComment(id, text, parentId = null) {
   if (!isMember() || isTemp(id)) return false;
 
   const comment = {
@@ -200,6 +200,7 @@ export function addComment(id, text) {
     authorKey: getCurrentKey(),
     authorName: getDisplayName(loadProfile()),
     text: text.trim(),
+    parentId,
     createdAt: Date.now(),
   };
   setCache(
@@ -209,7 +210,7 @@ export function addComment(id, text) {
   );
 
   send(
-    () => api(`/social/ideas/${id}/comments`, { method: "POST", body: { text: comment.text } }),
+    () => api(`/social/ideas/${id}/comments`, { method: "POST", body: { text: comment.text, parentId } }),
     (saved) => {
       const real = { ...saved, createdAt: toMs(saved.createdAt) };
       setCache(

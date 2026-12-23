@@ -6,47 +6,52 @@ import { hydrateIdees } from "../../services/IdeeStorage";
 import { hydrateFriends } from "../../services/FriendStorage";
 import { hydrateNotifications } from "../../services/NotificationStorage";
 
-const REFRESH_MS = 20000;
+const REFRESH_MS = 60000;
 
-// Pages accessibles sans connexion (mode visiteur)
-const VISITOR_PAGES = ["/acceuil"];
+let loadedFor = null;
 
-// Charge les données depuis MongoDB avant d'afficher les pages de l'application,
-// puis les rafraîchit régulièrement.
-// - Membre : profils + idées + amis + notifications
-// - Visiteur : idées publiques seulement
+
+const VISITOR_PAGES = ["/", "/acceuil"];
+
 function AppData() {
   const location = useLocation();
   const logged = Boolean(getToken());
   const allowed = logged || VISITOR_PAGES.includes(location.pathname);
 
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => loadedFor === getToken());
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!allowed) return undefined;
     let alive = true;
 
+   
+    const loadSecondary = () => {
+      if (!logged) return;
+      hydrateFriends().catch(() => {});
+      hydrateNotifications().catch(() => {});
+    };
     const load = () =>
-      logged
-        ? Promise.all([
-            hydrateProfiles(),
-            hydrateIdees(),
-            hydrateFriends(),
-            hydrateNotifications(),
-          ])
-        : hydrateIdees();
+      logged ? Promise.all([hydrateProfiles(), hydrateIdees()]) : hydrateIdees();
 
     load()
-      .then(() => alive && setReady(true))
+      .then(() => {
+        loadedFor = getToken();
+        if (alive) setReady(true);
+      })
       .catch((err) => {
         if (!alive) return;
         if (logged) setError(err.message);
         else setReady(true); // visiteur : on affiche la page quand même
       });
+    loadSecondary();
 
-    const timer = setInterval(() => load().catch(() => {}), REFRESH_MS);
-    // si la page se ferme, on enregistre d'abord les modifications en attente
+    const timer = setInterval(() => {
+      if (document.hidden) return; // onglet caché : rien à rafraîchir
+      load().catch(() => {});
+      loadSecondary();
+    }, REFRESH_MS);
+   
     if (logged) window.addEventListener("beforeunload", flushProfile);
 
     return () => {

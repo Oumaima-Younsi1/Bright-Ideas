@@ -29,6 +29,7 @@ import {
 
 import { useUnreadCount } from "../../services/NotificationStorage.js";
 import { logout } from "../../services/authService.js";
+
 import IdeePost from "../../components/IdeePost/IdeePost";
 import BarreRecherche from "../../components/BarreRecherche/BarreRecherche";
 
@@ -39,7 +40,9 @@ import IdeeForm, {
 const MAX_IMAGE_MB = 5;
 
 function Avatar({ src, name, className }) {
-  if (src) return <img className={className} src={src} alt="" />;
+  if (src) {
+    return <img className={className} src={src} alt="" />;
+  }
 
   return (
     <span
@@ -62,6 +65,8 @@ const menuItems = [
 
 function Profile({ isOwnProfile = true }) {
   const unreadCount = useUnreadCount();
+  const navigate = useNavigate();
+
   const [stored] = useState(loadProfile);
 
   const [profile, setProfile] = useState({
@@ -77,6 +82,7 @@ function Profile({ isOwnProfile = true }) {
 
   const shownName = getDisplayName(profile);
 
+  // Sauvegarde du profil
   useEffect(() => {
     saveStoredProfile({
       name: profile.name,
@@ -91,23 +97,25 @@ function Profile({ isOwnProfile = true }) {
 
   const [activeTab, setActiveTab] = useState("idees");
   const [sort, setSort] = useState("recent");
+
   const [myKey] = useState(getCurrentKey);
-  const navigate = useNavigate();
+
   const [allIdees, setAllIdees] = useState(loadIdees);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingIdee, setEditingIdee] = useState(null);
   const [ideeToDelete, setIdeeToDelete] = useState(null);
 
+  // Actualisation des idées
   useEffect(
     () => subscribeIdees(() => setAllIdees(loadIdees())),
     []
   );
 
-  // liste d'amis (enregistrée dans MongoDB)
+  // Gestion des amis
   const [friends, setFriends] = useState(loadFriends);
   const [suggestions, setSuggestions] = useState(loadSuggestions);
-  const [viewedFriend, setViewedFriend] = useState(null); // email de l'ami dont on voit les idées
+  const [viewedFriend, setViewedFriend] = useState(null);
 
   useEffect(
     () =>
@@ -124,30 +132,38 @@ function Profile({ isOwnProfile = true }) {
   const [following, setFollowing] = useState(false);
   const [followers, setFollowers] = useState(0);
 
+  // Modification de la section À propos
   const [editingAbout, setEditingAbout] = useState(false);
   const [aboutDraft, setAboutDraft] = useState(about);
 
+  // Modification du profil
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileDraft, setProfileDraft] = useState(profile);
 
   const [uploadError, setUploadError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // Fermeture du menu avec Escape
   useEffect(() => {
     if (!menuOpen) return undefined;
 
-    const onKey = (e) =>
-      e.key === "Escape" && setMenuOpen(false);
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
 
     document.addEventListener("keydown", onKey);
 
-    return () =>
+    return () => {
       document.removeEventListener("keydown", onKey);
+    };
   }, [menuOpen]);
 
   const avatarInput = useRef(null);
   const bannerInput = useRef(null);
 
+  // Gestion des images
   const handleImage = async (event, setter, maxSize) => {
     const file = event.target.files?.[0];
 
@@ -178,13 +194,16 @@ function Profile({ isOwnProfile = true }) {
     }
   };
 
+  // Suivre un utilisateur
   const toggleFollow = () => {
     setFollowers((count) =>
       count + (following ? -1 : 1)
     );
+
     setFollowing(!following);
   };
 
+  // Modification À propos
   const startEditAbout = () => {
     setAboutDraft(about);
     setEditingAbout(true);
@@ -195,6 +214,7 @@ function Profile({ isOwnProfile = true }) {
     setEditingAbout(false);
   };
 
+  // Modification du profil
   const startEditProfile = () => {
     setProfileDraft(profile);
     setEditingProfile(true);
@@ -214,6 +234,7 @@ function Profile({ isOwnProfile = true }) {
     setEditingProfile(false);
   };
 
+  // Gestion des idées
   const openNewIdee = () => {
     setEditingIdee(null);
     setFormOpen(true);
@@ -231,6 +252,7 @@ function Profile({ isOwnProfile = true }) {
     setIdeeToDelete(null);
   };
 
+  // Tri des idées
   const byDate = (a, b) =>
     sort === "recent"
       ? b.createdAt - a.createdAt
@@ -250,9 +272,13 @@ function Profile({ isOwnProfile = true }) {
     .slice()
     .sort(byDate);
 
+  // Informations de l'auteur
   const authorOf = (idee) => {
     if (idee.authorKey === myKey) {
-      return { name: shownName, avatar };
+      return {
+        name: shownName,
+        avatar,
+      };
     }
 
     const author = getProfileByKey(idee.authorKey);
@@ -267,8 +293,17 @@ function Profile({ isOwnProfile = true }) {
     ? { backgroundImage: `url(${banner})` }
     : undefined;
 
+  // Déconnexion
+  const handleLogout = () => {
+    logOutProfile();
+    logout();
+    setMenuOpen(false);
+  };
+
   return (
     <div className={styles["profile-layout"]}>
+
+      {/* BACKDROP */}
       <div
         className={`${styles["backdrop"]} ${
           menuOpen ? styles["backdrop-open"] : ""
@@ -276,6 +311,7 @@ function Profile({ isOwnProfile = true }) {
         onClick={() => setMenuOpen(false)}
       />
 
+      {/* SIDEBAR */}
       <aside
         className={`${styles["sidebar"]} ${
           menuOpen ? styles["sidebar-open"] : ""
@@ -284,6 +320,7 @@ function Profile({ isOwnProfile = true }) {
         aria-label="Menu principal"
       >
         <div className={styles["sidebar-inner"]}>
+
           <button
             type="button"
             className={styles["sidebar-close"]}
@@ -298,6 +335,7 @@ function Profile({ isOwnProfile = true }) {
             <div className={styles["sidebar-brand-icon"]}>
               💡
             </div>
+
             <h2 className={styles["sidebar-brand-name"]}>
               BRIGHT IDEA
             </h2>
@@ -330,36 +368,35 @@ function Profile({ isOwnProfile = true }) {
                 >
                   {item.icon}
                 </span>
+
                 {item.label}
-                {item.label === "Notifications" && unreadCount > 0 && (
-                  <span
-                    style={{
-                      marginLeft: "auto",
-                      minWidth: 22,
-                      padding: "1px 7px",
-                      borderRadius: 999,
-                      background: "#c9531c",
-                      color: "#fff",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      textAlign: "center",
-                    }}
-                    aria-label={`${unreadCount} non lue(s)`}
-                  >
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
+
+                {item.label === "Notifications" &&
+                  unreadCount > 0 && (
+                    <span
+                      style={{
+                        marginLeft: "auto",
+                        minWidth: 22,
+                        padding: "1px 7px",
+                        borderRadius: 999,
+                        background: "#c9531c",
+                        color: "#fff",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        textAlign: "center",
+                      }}
+                      aria-label={`${unreadCount} non lue(s)`}
+                    >
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
               </Link>
             ))}
 
             <Link
               to="/"
               tabIndex={menuOpen ? 0 : -1}
-              onClick={() => {
-                logOutProfile();
-                logout(); // ferme aussi la session (token) lue par ProtectedRoute
-                setMenuOpen(false);
-              }}
+              onClick={handleLogout}
             >
               <span
                 className={styles["menu-icon"]}
@@ -367,14 +404,19 @@ function Profile({ isOwnProfile = true }) {
               >
                 ⇥
               </span>
+
               Déconnexion
             </Link>
           </nav>
         </div>
       </aside>
 
+      {/* MAIN */}
       <main className={styles["profile-main"]}>
+
+        {/* TOPBAR */}
         <header className={styles["topbar"]}>
+
           <button
             type="button"
             className={styles["menu-button"]}
@@ -388,16 +430,23 @@ function Profile({ isOwnProfile = true }) {
 
           <div className={styles["brand"]}>
             <span className={styles["brand-icon"]}>💡</span>
+
             <span className={styles["brand-name"]}>
               BRIGHT IDEA
             </span>
           </div>
 
+          {/* BARRE DE RECHERCHE */}
           <BarreRecherche
             idees={allIdees}
             onChoisir={(categorie, idee) =>
               navigate("/acceuil", {
-                state: { recherche: { categorie, ideeId: idee?.id } },
+                state: {
+                  recherche: {
+                    categorie,
+                    ideeId: idee?.id,
+                  },
+                },
               })
             }
           />
@@ -408,11 +457,14 @@ function Profile({ isOwnProfile = true }) {
               name={shownName}
               className={styles["top-avatar"]}
             />
+
             <strong>{shownName}</strong>
           </div>
         </header>
 
+        {/* PROFILE CARD */}
         <section className={styles["profile-card"]}>
+
           <div
             className={`${styles["cover"]} ${
               banner ? styles["cover-image"] : ""
@@ -424,7 +476,9 @@ function Profile({ isOwnProfile = true }) {
               className={styles["cover-button"]}
               onClick={() => bannerInput.current?.click()}
             >
-              📷 {banner ? "Changer la bannière" : "Ajouter une bannière"}
+              📷 {banner
+                ? "Changer la bannière"
+                : "Ajouter une bannière"}
             </button>
 
             <input
@@ -439,6 +493,7 @@ function Profile({ isOwnProfile = true }) {
           </div>
 
           <div className={styles["profile-body"]}>
+
             <div className={styles["avatar-wrap"]}>
               <Avatar
                 src={avatar}
@@ -468,6 +523,7 @@ function Profile({ isOwnProfile = true }) {
             </div>
 
             <div className={styles["profile-info"]}>
+
               <h1 className={styles["profile-name"]}>
                 {shownName}
               </h1>
@@ -503,9 +559,11 @@ function Profile({ isOwnProfile = true }) {
                 <li>
                   <strong>{myIdees.length}</strong> idées
                 </li>
+
                 <li>
                   <strong>{followers}</strong> abonnés
                 </li>
+
                 <li>
                   <strong>{friends.length}</strong> amis
                 </li>
@@ -546,7 +604,9 @@ function Profile({ isOwnProfile = true }) {
           )}
         </section>
 
+        {/* TABS */}
         <div className={styles["profile-tabs"]}>
+
           <button
             className={
               activeTab === "idees" ? styles["selected"] : ""
@@ -569,7 +629,9 @@ function Profile({ isOwnProfile = true }) {
 
           <button
             className={
-              activeTab === "friends" ? styles["selected"] : ""
+              activeTab === "friends"
+                ? styles["selected"]
+                : ""
             }
             onClick={() => setActiveTab("friends")}
           >
@@ -577,10 +639,14 @@ function Profile({ isOwnProfile = true }) {
           </button>
         </div>
 
+        {/* PROFILE CONTENT */}
         <div className={styles["profile-content"]}>
+
           <section className={styles["feed"]}>
+
             {activeTab !== "friends" ? (
               <>
+
                 <div className={styles["section-heading"]}>
                   <div>
                     <h2>
@@ -597,6 +663,7 @@ function Profile({ isOwnProfile = true }) {
                   </div>
 
                   <div className={styles["heading-actions"]}>
+
                     {isOwnProfile && activeTab === "idees" && (
                       <button
                         type="button"
@@ -615,6 +682,7 @@ function Profile({ isOwnProfile = true }) {
                       <option value="recent">
                         Les plus récentes
                       </option>
+
                       <option value="old">
                         Les plus anciennes
                       </option>
@@ -662,7 +730,9 @@ function Profile({ isOwnProfile = true }) {
                           isOwnProfile ? openEditIdee : undefined
                         }
                         onDelete={
-                          isOwnProfile ? setIdeeToDelete : undefined
+                          isOwnProfile
+                            ? setIdeeToDelete
+                            : undefined
                         }
                       />
                     );
@@ -670,10 +740,14 @@ function Profile({ isOwnProfile = true }) {
                 </div>
               </>
             ) : (
+
+              /* FRIENDS */
               <div>
+
                 <div className={styles["section-heading"]}>
                   <div>
                     <h2>Mon réseau</h2>
+
                     <p>
                       Les personnes avec lesquelles je partage mes idées.
                     </p>
@@ -701,7 +775,9 @@ function Profile({ isOwnProfile = true }) {
                           name={friendName}
                           className={styles["friend-avatar"]}
                         />
+
                         <h3>{friendName}</h3>
+
                         <button
                           type="button"
                           onClick={() =>
@@ -716,6 +792,7 @@ function Profile({ isOwnProfile = true }) {
                             ? "Masquer ses idées"
                             : "Voir ses idées"}
                         </button>
+
                         <button
                           type="button"
                           onClick={() =>
@@ -732,7 +809,11 @@ function Profile({ isOwnProfile = true }) {
                 {viewedFriend && (
                   <div className={styles["posts"]}>
                     {allIdees
-                      .filter((idee) => idee.authorKey === viewedFriend.trim().toLowerCase())
+                      .filter(
+                        (idee) =>
+                          idee.authorKey ===
+                          viewedFriend.trim().toLowerCase()
+                      )
                       .map((idee) => {
                         const author = authorOf(idee);
 
@@ -750,10 +831,14 @@ function Profile({ isOwnProfile = true }) {
                   </div>
                 )}
 
+                {/* SUGGESTIONS */}
                 <div className={styles["section-heading"]}>
                   <div>
                     <h2>Personnes à ajouter</h2>
-                    <p>Les autres utilisateurs de Bright Ideas.</p>
+
+                    <p>
+                      Les autres utilisateurs de Bright Ideas.
+                    </p>
                   </div>
                 </div>
 
@@ -777,14 +862,19 @@ function Profile({ isOwnProfile = true }) {
                           name={personName}
                           className={styles["friend-avatar"]}
                         />
+
                         <h3>{personName}</h3>
+
                         <button
                           type="button"
+                          disabled={person.requested}
                           onClick={() =>
                             friendAction(addFriend, person.email)
                           }
                         >
-                          ＋ Ajouter
+                          {person.requested
+                            ? "Invitation envoyée"
+                            : "＋ Ajouter"}
                         </button>
                       </div>
                     );
@@ -794,12 +884,16 @@ function Profile({ isOwnProfile = true }) {
             )}
           </section>
 
+          {/* PROFILE ASIDE */}
           <aside className={styles["profile-aside"]}>
+
+            {/* ABOUT */}
             <div className={styles["about-card"]}>
+
               <div className={styles["about-head"]}>
                 <h3>♙ À propos de moi</h3>
 
-                {!editingAbout && (
+                {!editingAbout && isOwnProfile && (
                   <button
                     type="button"
                     onClick={startEditAbout}
@@ -857,10 +951,14 @@ function Profile({ isOwnProfile = true }) {
               )}
             </div>
 
+            {/* FRIENDS PREVIEW */}
             <div className={styles["friends-preview"]}>
+
               <div className={styles["friends-heading"]}>
                 <h3>Mes amis</h3>
+
                 <button
+                  type="button"
                   onClick={() => setActiveTab("friends")}
                 >
                   Voir tout →
@@ -873,7 +971,6 @@ function Profile({ isOwnProfile = true }) {
                 </p>
               )}
 
-              {/* photo + nom de chaque ami (6 maximum) */}
               <div
                 className={styles["friends-avatars"]}
                 style={{
@@ -901,7 +998,10 @@ function Profile({ isOwnProfile = true }) {
                         name={friendName}
                         className={styles["friend-mini"]}
                       />
-                      <span style={{ fontSize: 14 }}>{friendName}</span>
+
+                      <span style={{ fontSize: 14 }}>
+                        {friendName}
+                      </span>
                     </div>
                   );
                 })}
@@ -911,6 +1011,7 @@ function Profile({ isOwnProfile = true }) {
         </div>
       </main>
 
+      {/* IDEE FORM */}
       {formOpen && (
         <IdeeForm
           idee={editingIdee}
@@ -918,6 +1019,7 @@ function Profile({ isOwnProfile = true }) {
         />
       )}
 
+      {/* DELETE CONFIRMATION */}
       {ideeToDelete && (
         <ConfirmDialog
           title="Supprimer cette idée ?"
@@ -927,6 +1029,7 @@ function Profile({ isOwnProfile = true }) {
         />
       )}
 
+      {/* EDIT PROFILE MODAL */}
       {editingProfile && (
         <div
           className={styles["modal-backdrop"]}
@@ -941,6 +1044,7 @@ function Profile({ isOwnProfile = true }) {
 
             <label>
               Nom
+
               <input
                 value={profileDraft.name}
                 maxLength={40}
@@ -956,6 +1060,7 @@ function Profile({ isOwnProfile = true }) {
 
             <label>
               Alias
+
               <input
                 value={profileDraft.alias}
                 maxLength={30}
@@ -970,6 +1075,7 @@ function Profile({ isOwnProfile = true }) {
 
             <label>
               Titre
+
               <input
                 value={profileDraft.role}
                 maxLength={50}
@@ -984,6 +1090,7 @@ function Profile({ isOwnProfile = true }) {
 
             <label>
               Courte bio
+
               <textarea
                 rows={3}
                 value={profileDraft.bio}

@@ -310,7 +310,7 @@ function Register() {
             {/* Lien vers Login */}
             <p className={styles.loginLink}>
                 Vous avez déjà un compte ?
-                <Link to="/">
+                <Link to="/login">
                     Se connecter
                 </Link>
             </p>

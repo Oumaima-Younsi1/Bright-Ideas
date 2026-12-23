@@ -18,13 +18,13 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
         {/* pages de l'application : données chargées depuis MongoDB */}
         <Route element={<AppData />}>
           {/* accueil : accessible aux visiteurs (mode visiteur) */}
+          <Route path="/" element={<Home />} />
           <Route path="/acceuil" element={<Home />} />
 
           {/* pages réservées aux membres connectés */}

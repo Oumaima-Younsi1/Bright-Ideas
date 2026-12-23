@@ -19,10 +19,15 @@ function setLists(nextFriends, nextSuggestions) {
 // charge les amis et les suggestions depuis MongoDB
 export async function hydrateFriends() {
   if (!getToken()) return;
-  const [mine, others] = await Promise.all([
+  const [mine, all, sent] = await Promise.all([
     api("/social/friends"),
     api("/social/friends/suggestions"),
+    api("/social/friends/sent"),
   ]);
+  const others = (all || []).map((p) => ({
+    ...p,
+    requested: (sent || []).includes(normalize(p.email)),
+  }));
   const next = JSON.stringify([mine, others]);
   if (next !== JSON.stringify([friends, suggestions])) {
     setLists(mine || [], others || []);
@@ -42,21 +47,16 @@ export function subscribeFriends(callback) {
 
 const query = (email) => `?email=${encodeURIComponent(email)}`;
 
-// ajoute un ami (affichage immédiat, puis enregistrement dans MongoDB)
+// envoie une invitation : l'amitié n'existe qu'après acceptation
 export async function addFriend(email) {
-  const person = suggestions.find((p) => normalize(p.email) === normalize(email));
-  if (person) {
-    setLists(
-      [...friends, person],
-      suggestions.filter((p) => p !== person)
-    );
-  }
-  try {
-    await api(`/social/friends${query(email)}`, { method: "POST" });
-  } catch (err) {
-    await hydrateFriends().catch(() => {});
-    throw err;
-  }
+  await api(`/social/friends${query(email)}`, { method: "POST" });
+  await hydrateFriends();
+}
+
+// répond à une invitation reçue (action = "accept" ou "refuse")
+export async function answerRequest(email, action) {
+  await api(`/social/friends/${action}${query(email)}`, { method: "POST" });
+  await hydrateFriends();
 }
 
 // retire un ami

@@ -219,7 +219,7 @@ function Home() {
         : getProfileByKey(idee.authorKey);
 
     return {
-      name: getDisplayName(author),
+      name: idee.authorName || getDisplayName(author),
       avatar: author.avatar,
     };
   };
@@ -346,7 +346,7 @@ function Home() {
             ))}
 
             <Link
-              to="/"
+              to="/login"
               tabIndex={menuOpen ? 0 : -1}
               onClick={() => {
                 logOutProfile();
@@ -371,16 +371,22 @@ function Home() {
         {/* TOP BAR */}
         <header className={styles["topbar"]}>
 
-          <button
-            type="button"
-            className={styles["menu-button"]}
-            aria-label="Ouvrir le menu"
-            aria-haspopup="true"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
-          >
-            <span aria-hidden="true">⋯</span>
-          </button>
+          {!isVisitor && (
+          /* le cadre garde la place, le bouton reste fixe pendant le défilement */
+          <div style={{ width: 44, height: 44, flexShrink: 0 }}>
+            <button
+              type="button"
+              className={styles["menu-button"]}
+              style={{ position: "fixed", zIndex: 40 }}
+              aria-label="Ouvrir le menu"
+              aria-haspopup="true"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <span aria-hidden="true">⋯</span>
+            </button>
+          </div>
+          )}
 
           <div className={styles["brand"]}>
             <span
@@ -399,6 +405,12 @@ function Home() {
 
           <BarreRecherche idees={allIdees} onChoisir={choisirDepuisRecherche} />
 
+          {isVisitor ? (
+            <div className={styles["top-user"]}>
+              <Link to="/login" className={styles["banner-button"]}>Se connecter</Link>
+              <Link to="/register" className={styles["banner-button"]}>Créer un compte</Link>
+            </div>
+          ) : (
           <div className={styles["top-user"]}>
             <NotificationBell />
 
@@ -412,6 +424,7 @@ function Home() {
 
             <strong>{shownName}</strong>
           </div>
+          )}
         </header>
 
         {/* BANNER */}
@@ -431,6 +444,7 @@ function Home() {
               Partagez vos idées et découvrez celles de toute la communauté.
             </p>
 
+            {!isVisitor && (
             <button
               type="button"
               className={styles["banner-button"]}
@@ -438,6 +452,7 @@ function Home() {
             >
               💡 Partager une idée
             </button>
+            )}
           </div>
         </section>
 
@@ -525,6 +540,7 @@ function Home() {
                 role="group"
                 aria-label="Catégories"
               >
+                {!isVisitor && (
                 <button
                   type="button"
                   className={friendsOnly ? styles["chip-on"] : ""}
@@ -533,6 +549,7 @@ function Home() {
                 >
                   ♧ Mes amis
                 </button>
+                )}
 
                 {categories.map((name) => (
                   <button
@@ -558,6 +575,7 @@ function Home() {
                   <>
                     Aucune idée partagée pour l'instant.
 
+                    {!isVisitor && (
                     <div>
                       <button
                         type="button"
@@ -567,6 +585,7 @@ function Home() {
                         ＋ Partager la première idée
                       </button>
                     </div>
+                    )}
                   </>
                 ) : friendsOnly ? (
                   "Tes amis n'ont pas encore partagé d'idée (ou tu n'as pas encore d'amis)."
@@ -585,6 +604,7 @@ function Home() {
                     key={idee.id}
                     idee={idee}
                     me={myKey}
+                    readOnly={isVisitor}
                     authorName={author.name}
                     authorAvatar={author.avatar}
                     viewerAvatar={profile.avatar}
@@ -622,9 +642,10 @@ function Home() {
 
                       <button
                         type="button"
-                        onClick={() => addFriend(person.email).catch(() => {})}
+                        disabled={person.requested}
+                        onClick={() => addFriend(person.email).catch((err) => window.alert(err.message))}
                       >
-                        ＋ Ajouter
+                        {person.requested ? "Invitation envoyée ✓" : "＋ Ajouter"}
                       </button>
                     </li>
                   ))}

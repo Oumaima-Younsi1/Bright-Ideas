@@ -5,7 +5,7 @@ import styles from './Header.module.css';
 import { logout, isLoggedIn } from '../../services/authService';
 
 // Pages où le bouton ne doit pas apparaître
-const AUTH_PAGES = ['/', '/register', '/forgot-password'];
+const AUTH_PAGES = ['/login', '/register', '/forgot-password'];
 
 function Header() {
   const navigate = useNavigate();
@@ -28,7 +28,7 @@ function Header() {
             Se déconnecter
           </button>
         ) : (
-          <Link to="/" className={styles.authButton}>
+          <Link to="/login" className={styles.authButton}>
             Se connecter
           </Link>
         ))}

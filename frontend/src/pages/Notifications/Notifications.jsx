@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "./Notifications.module.css";
 
+import { answerRequest } from "../../services/FriendStorage.js";
 import { getInitial } from "../../services/ProfileStorage.js";
 import {
   loadNotifications,
@@ -13,6 +14,9 @@ import {
 } from "../../services/NotificationStorage.js";
 
 const TYPES = {
+  friend_request: { icon: "👤", label: "Invitations", text: "vous a envoyé une invitation" },
+  friend_accept: { icon: "✓", label: "Acceptations", text: "a accepté votre invitation" },
+  reply: { icon: "↩", label: "Réponses", text: "a répondu à votre commentaire sur" },
   like: { icon: "♥", label: "J'aime", text: "a aimé votre idée" },
   comment: { icon: "✎", label: "Commentaires", text: "a commenté votre idée" },
   save: {
@@ -258,7 +262,7 @@ function Notifications() {
                         <span className={styles.body}>
                           <span className={styles.line}>
                             <strong>{n.fromName}</strong> {meta.text}{" "}
-                            <em>« {n.ideaTitle} »</em>
+                            {n.ideaTitle && <em>« {n.ideaTitle} »</em>}
                           </span>
 
                           {n.text && (
@@ -278,6 +282,22 @@ function Notifications() {
                           />
                         )}
                       </button>
+
+                      {n.type === "friend_request" &&
+                        ["accept", "refuse"].map((action) => (
+                          <button
+                            key={action}
+                            type="button"
+                            className={styles.view}
+                            onClick={() =>
+                              answerRequest(n.fromKey, action)
+                                .then(() => deleteNotification(n.id))
+                                .catch((err) => window.alert(err.message))
+                            }
+                          >
+                            {action === "accept" ? "Accepter" : "Refuser"}
+                          </button>
+                        ))}
 
                       <Link
                         to="/profile"

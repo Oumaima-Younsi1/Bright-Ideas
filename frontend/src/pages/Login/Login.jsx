@@ -165,14 +165,6 @@ function Login() {
               Créer un compte
             </Link>
 
-            {/* Mode visiteur */}
-            <Link
-              to="/acceuil"
-              className={styles.visitorLink}
-            >
-              Continuer en tant que visiteur
-            </Link>
-
           </div>
 
         </form>

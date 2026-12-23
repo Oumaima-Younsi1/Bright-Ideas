@@ -34,10 +34,12 @@ function IdeePost({
   viewerAvatar,
   onEdit,
   onDelete,
+  readOnly = false,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState(null); // commentaire auquel on répond
 
   const isMine = idee.authorKey === me;
   const liked = idee.likedBy.includes(me);
@@ -47,8 +49,10 @@ function IdeePost({
   const submitComment = (event) => {
     event.preventDefault();
     if (!draft.trim()) return;
-    addComment(idee.id, draft);
+    // les réponses restent sur un seul niveau, sous le commentaire principal
+    addComment(idee.id, draft, replyTo ? replyTo.parentId || replyTo.id : null);
     setDraft("");
+    setReplyTo(null);
   };
 
   return (
@@ -124,6 +128,7 @@ function IdeePost({
         </button>
       </div>
 
+      {!readOnly && (
       <div className={styles["post-actions"]}>
         <button
           type="button"
@@ -145,23 +150,46 @@ function IdeePost({
           {saved ? "★" : "☆"} Sauvegarder
         </button>
       </div>
+      )}
 
       {commentsOpen && (
         <div className={styles["comments"]}>
-          {idee.comments.map((c) => (
-            <div className={styles["comment"]} key={c.id}>
-              <Avatar
-                src={c.authorKey === me ? viewerAvatar : ""}
-                name={c.authorName}
-                className={styles["comment-avatar"]}
-              />
-              <div className={styles["comment-text"]}>
-                <strong>{c.authorName}</strong>
-                <span>{c.text}</span>
+          {idee.comments
+            .filter((c) => !c.parentId || !idee.comments.some((p) => p.id === c.parentId))
+            .flatMap((c) => [c, ...idee.comments.filter((r) => r.parentId === c.id)])
+            .map((c) => (
+              <div
+                className={styles["comment"]}
+                key={c.id}
+                style={c.parentId ? { marginLeft: 40 } : undefined}
+              >
+                <Avatar
+                  src={c.authorKey === me ? viewerAvatar : ""}
+                  name={c.authorName}
+                  className={styles["comment-avatar"]}
+                />
+                <div className={styles["comment-text"]}>
+                  <strong>{c.authorName}</strong>
+                  <span>{c.text}</span>
+                  {!readOnly && !String(c.id).startsWith("tmp") && (
+                    <button type="button" onClick={() => setReplyTo(c)}>
+                      Répondre
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
 
+          {replyTo && (
+            <p>
+              Réponse à <strong>{replyTo.authorName}</strong>{" "}
+              <button type="button" onClick={() => setReplyTo(null)}>Annuler</button>
+            </p>
+          )}
+
+          {readOnly ? (
+            <p>Créez un compte ou connectez-vous pour réagir et commenter.</p>
+          ) : (
           <form className={styles["comment-form"]} onSubmit={submitComment}>
             <input
               value={draft}
@@ -172,6 +200,7 @@ function IdeePost({
             />
             <button type="submit">Publier</button>
           </form>
+          )}
         </div>
       )}
     </article>

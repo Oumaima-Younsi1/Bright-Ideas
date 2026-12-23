@@ -12,7 +12,7 @@ frontend/src
 ├── services/     api.js, authService, adminService, ProfileStorage, IdeeStorage, FriendStorage, NotificationStorage
 └── assets/       logos et images
 
-backend/bright-Ideas/src/main/java/com/brightideas/bright_ideas
+backend/src/main/java/com/brightideas/bright_ideas
 ├── controller/   points d'entrée REST (Login, Register, Social, Friend, Notification, Admin, ...)
 ├── service/      logique métier (SocialService, FriendService, NotificationService, UserAuthService, ...)
 ├── repository/   accès MongoDB (Spring Data)
@@ -23,7 +23,7 @@ backend/bright-Ideas/src/main/java/com/brightideas/bright_ideas
 
 ## Lancer le projet
 
-1. Backend : définir `MONGODB_URI` (MongoDB Atlas) puis `./mvnw spring-boot:run` dans `backend/bright-Ideas`.
+1. Backend : définir `MONGODB_URI` (MongoDB Atlas) puis `./mvnw spring-boot:run` dans `backend`.
 2. Frontend : `npm install` puis `npm run dev` dans `frontend` (http://localhost:5173).
 
 ## Mode visiteur

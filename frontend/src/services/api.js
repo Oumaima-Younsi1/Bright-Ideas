@@ -65,7 +65,7 @@ export async function api(path, { method = "GET", body, keepalive = false } = {}
       throw new Error("Connexion requise.");
     }
     clearSession();
-    window.location.href = "/";
+    window.location.href = "/login";
     throw new Error("Session expirée. Veuillez vous reconnecter.");
   }
 

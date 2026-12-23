@@ -4,3 +4,8 @@ node_modules/
 target/
 dist/
 .env
+
+.idea/
+node_modules/
+target/
+dist/
