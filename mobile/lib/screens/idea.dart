@@ -31,14 +31,54 @@ class IdeaCard extends StatelessWidget {
         await reload();
       });
 
+  /// Insère l'emoji à la position du curseur.
+  void addEmoji(TextEditingController c, String emoji) {
+    final sel = c.selection;
+    final start = sel.isValid ? sel.start : c.text.length;
+    final end = sel.isValid ? sel.end : c.text.length;
+    final text = c.text.replaceRange(start, end, emoji);
+    if (text.length > 300) return;
+    c.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: start + emoji.length));
+  }
+
   Future<void> comment(BuildContext context, [Map? parent]) async {
     final c = TextEditingController();
+    bool emojis = false;
     final text = await showDialog<String>(
       context: context,
-      builder: (d) => AlertDialog(
-        title: Text(parent == null ? 'Commenter' : 'Répondre à ${parent['authorName']}'),
-        content: TextField(controller: c, maxLength: 300, maxLines: 3, autofocus: true),
-        actions: [TextButton(onPressed: () => Navigator.pop(d, c.text), child: const Text('Publier'))],
+      builder: (d) => StatefulBuilder(
+        builder: (d, update) => AlertDialog(
+          title: Text(parent == null ? 'Commenter' : 'Répondre à ${parent['authorName']}'),
+          content: SizedBox(
+            width: 320,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(
+                  controller: c,
+                  maxLength: 300,
+                  maxLines: 3,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    suffixIcon: IconButton(
+                      tooltip: 'Ajouter un emoji',
+                      icon: const Icon(Icons.emoji_emotions_outlined),
+                      onPressed: () => update(() => emojis = !emojis),
+                    ),
+                  ),
+                ),
+                if (emojis)
+                  Wrap(children: [
+                    for (final e in const ['😀', '😂', '😍', '😊', '😉', '😎', '🤔', '😮', '😢', '👍', '👏', '🙏', '💪', '❤️', '🔥', '🎉', '💡', '✨', '🚀', '✅'])
+                      InkWell(
+                        onTap: () => addEmoji(c, e),
+                        child: Padding(padding: const EdgeInsets.all(6), child: Text(e, style: const TextStyle(fontSize: 24))),
+                      ),
+                  ]),
+              ]),
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(d, c.text), child: const Text('Publier'))],
+        ),
       ),
     );
     if (text == null || text.trim().isEmpty || !context.mounted) return;

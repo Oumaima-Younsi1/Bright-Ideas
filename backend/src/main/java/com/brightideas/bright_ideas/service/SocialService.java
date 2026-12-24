@@ -45,6 +45,15 @@ public class SocialService {
         return users.findAll().stream().map(u -> toProfile(u, false)).toList();
     }
 
+    /** Profil complet (avec la couverture) d'un seul utilisateur. */
+    public ProfileDto profile(String email) {
+        return users.findAll().stream()
+                .filter(u -> u.getEmail() != null && u.getEmail().equalsIgnoreCase(email.trim()))
+                .findFirst()
+                .map(u -> toProfile(u, true))
+                .orElseThrow(() -> new NoSuchElementException("Profil introuvable"));
+    }
+
     public ProfileDto me(User user) {
         return toProfile(user, true);
     }

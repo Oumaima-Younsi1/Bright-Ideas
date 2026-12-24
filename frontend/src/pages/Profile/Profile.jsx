@@ -129,8 +129,6 @@ function Profile({ isOwnProfile = true }) {
   const friendAction = (action, email) =>
     action(email).catch((err) => window.alert(err.message));
 
-  const [following, setFollowing] = useState(false);
-  const [followers, setFollowers] = useState(0);
 
   // Modification de la section À propos
   const [editingAbout, setEditingAbout] = useState(false);
@@ -192,15 +190,6 @@ function Profile({ isOwnProfile = true }) {
     } catch {
       setUploadError("Impossible de lire cette image.");
     }
-  };
-
-  // Suivre un utilisateur
-  const toggleFollow = () => {
-    setFollowers((count) =>
-      count + (following ? -1 : 1)
-    );
-
-    setFollowing(!following);
   };
 
   // Modification À propos
@@ -561,34 +550,19 @@ function Profile({ isOwnProfile = true }) {
                 </li>
 
                 <li>
-                  <strong>{followers}</strong> abonnés
-                </li>
-
-                <li>
                   <strong>{friends.length}</strong> amis
                 </li>
               </ul>
             </div>
 
             <div className={styles["profile-actions"]}>
-              {isOwnProfile ? (
+              {isOwnProfile && (
                 <button
                   type="button"
                   className={styles["edit-profile"]}
                   onClick={startEditProfile}
                 >
                   ✎ Modifier mon profil
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={`${styles["follow"]} ${
-                    following ? styles["following"] : ""
-                  }`}
-                  onClick={toggleFollow}
-                  aria-pressed={following}
-                >
-                  {following ? "✓ Abonné" : "＋ Suivre"}
                 </button>
               )}
             </div>
@@ -770,6 +744,7 @@ function Profile({ isOwnProfile = true }) {
                         className={styles["friend-card"]}
                         key={friend.email}
                       >
+                        <Link to={`/profile/${encodeURIComponent(friend.email)}`} style={{ color: "inherit", textDecoration: "none" }}>
                         <Avatar
                           src={friend.avatar}
                           name={friendName}
@@ -777,6 +752,7 @@ function Profile({ isOwnProfile = true }) {
                         />
 
                         <h3>{friendName}</h3>
+                        </Link>
 
                         <button
                           type="button"
@@ -984,13 +960,16 @@ function Profile({ isOwnProfile = true }) {
                   const friendName = getDisplayName(friend);
 
                   return (
-                    <div
+                    <Link
                       key={friend.email}
+                      to={`/profile/${encodeURIComponent(friend.email)}`}
                       title={friendName}
                       style={{
                         display: "flex",
                         alignItems: "center",
                         gap: 10,
+                        color: "inherit",
+                        textDecoration: "none",
                       }}
                     >
                       <Avatar
@@ -1002,7 +981,7 @@ function Profile({ isOwnProfile = true }) {
                       <span style={{ fontSize: 14 }}>
                         {friendName}
                       </span>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>

@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import styles from "./IdeePost.module.css";
 import {
   toggleLike,
@@ -20,6 +21,8 @@ function Avatar({ src, name, className }) {
     </span>
   );
 }
+
+const EMOJIS = ["😀", "😂", "😍", "😊", "😉", "😎", "🤔", "😮", "😢", "👍", "👏", "🙏", "💪", "❤️", "🔥", "🎉", "💡", "✨", "🚀", "✅"];
 
 /*
   One idee, shown like a social-media post.
@@ -46,7 +49,25 @@ function IdeePost({
   const saved = idee.savedBy.includes(me);
   const count = idee.comments.length;
 
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const inputRef = useRef(null);
+
+  // insère l'emoji à la position du curseur
+  const addEmoji = (emoji) => {
+    const input = inputRef.current;
+    const start = input?.selectionStart ?? draft.length;
+    const end = input?.selectionEnd ?? draft.length;
+    const next = draft.slice(0, start) + emoji + draft.slice(end);
+    if (next.length > 300) return;
+    setDraft(next);
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + emoji.length, start + emoji.length);
+    });
+  };
+
   const submitComment = (event) => {
+    setEmojiOpen(false);
     event.preventDefault();
     if (!draft.trim()) return;
     // les réponses restent sur un seul niveau, sous le commentaire principal
@@ -58,6 +79,11 @@ function IdeePost({
   return (
     <article id={`idee-${idee.id}`} className={styles["post"]}>
       <header className={styles["post-head"]}>
+        <Link
+          to={isMine ? "/profile" : `/profile/${encodeURIComponent(idee.authorKey)}`}
+          title={`Voir le profil de ${authorName}`}
+          style={{ display: "contents", color: "inherit", textDecoration: "none" }}
+        >
         <Avatar
           src={authorAvatar}
           name={authorName}
@@ -70,6 +96,7 @@ function IdeePost({
             {idee.updatedAt ? " · modifiée" : ""}
           </span>
         </div>
+        </Link>
 
         {isMine && (onEdit || onDelete) && (
           <div className={styles["post-menu-wrap"]}>
@@ -190,8 +217,18 @@ function IdeePost({
           {readOnly ? (
             <p>Créez un compte ou connectez-vous pour réagir et commenter.</p>
           ) : (
+          <>
           <form className={styles["comment-form"]} onSubmit={submitComment}>
+            <button
+              type="button"
+              onClick={() => setEmojiOpen((open) => !open)}
+              aria-label="Ajouter un emoji"
+              aria-expanded={emojiOpen}
+            >
+              😊
+            </button>
             <input
+              ref={inputRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Écrire un commentaire..."
@@ -200,6 +237,21 @@ function IdeePost({
             />
             <button type="submit">Publier</button>
           </form>
+          {emojiOpen && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, padding: "6px 0" }}>
+              {EMOJIS.map((emoji) => (
+                <button
+                  type="button"
+                  key={emoji}
+                  onClick={() => addEmoji(emoji)}
+                  style={{ border: "none", background: "transparent", fontSize: 22, cursor: "pointer" }}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          )}
+          </>
           )}
         </div>
       )}

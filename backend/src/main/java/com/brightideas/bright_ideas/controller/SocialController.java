@@ -36,6 +36,12 @@ public class SocialController {
         return run(token, u -> social.profiles());
     }
 
+    @GetMapping("/profile")
+    public ResponseEntity<?> profile(@RequestHeader(value = HEADER, required = false) String token,
+                                     @RequestParam String email) {
+        return run(token, u -> social.profile(email));
+    }
+
     @GetMapping("/me")
     public ResponseEntity<?> me(@RequestHeader(value = HEADER, required = false) String token) {
         return run(token, social::me);

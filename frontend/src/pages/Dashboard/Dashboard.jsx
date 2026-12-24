@@ -33,18 +33,98 @@ function Avatar({ profile }) {
   );
 }
 
-// view = "kpi"     -> header, period filter and key figures (opened from the profile menu)
-// view = "details" -> charts and rankings only (opened from the home menu)
-// view = "all"     -> everything (never used by default)
-function Dashboard({ view = "kpi" }) {
-  const showKpi = view !== "details";
-  const showDetails = view !== "kpi";
-  // profile dashboard: only the ideas of the logged-in user
-  const personal = view === "kpi";
+// Mêmes calculs pour les deux parties de la page :
+// personal = true  -> uniquement mes idées (chiffres du profil)
+// personal = false -> toutes les idées (tableau de bord général)
+function computeStats(allIdees, period, now, personal, myKey) {
+  const source = personal
+    ? allIdees.filter((i) => i.authorKey === myKey)
+    : allIdees;
+  const days = PERIODS.find((p) => p.id === period)?.days;
+  const idees = days
+    ? source.filter((i) => i.createdAt >= now - days * DAY)
+    : source;
 
+  const totalLikes = idees.reduce((s, i) => s + likesOf(i), 0);
+  const totalComments = idees.reduce((s, i) => s + commentsOf(i), 0);
+
+  // ideas per category
+  const byCategory = {};
+  idees.forEach((i) => {
+    const name = i.category || "Autre";
+    byCategory[name] = (byCategory[name] || 0) + 1;
+  });
+  const categories = Object.entries(byCategory)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+
+  // top ideas (likes first, comments break ties)
+  const topIdees = [...idees]
+    .sort(
+      (a, b) =>
+        likesOf(b) - likesOf(a) || commentsOf(b) - commentsOf(a)
+    )
+    .slice(0, 5)
+    .map((idee) => ({
+      idee,
+      author: getProfileByKey(idee.authorKey),
+    }));
+
+  // top users: likes received on their ideas
+  const byUser = {};
+  idees.forEach((i) => {
+    const u = (byUser[i.authorKey] ||= {
+      key: i.authorKey,
+      ideas: 0,
+      likes: 0,
+      comments: 0,
+    });
+    u.ideas += 1;
+    u.likes += likesOf(i);
+    u.comments += commentsOf(i);
+  });
+  const users = Object.values(byUser);
+  const topUsers = [...users]
+    .sort(
+      (a, b) =>
+        b.likes - a.likes ||
+        b.comments - a.comments ||
+        b.ideas - a.ideas
+    )
+    .slice(0, 5)
+    .map((u) => ({ ...u, profile: getProfileByKey(u.key) }));
+
+  // ideas published over the last 7 days (not affected by the filter)
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const week = Array.from({ length: 7 }, (_, n) => {
+    const start = startOfToday.getTime() - (6 - n) * DAY;
+    const count = source.filter(
+      (i) => i.createdAt >= start && i.createdAt < start + DAY
+    ).length;
+    return {
+      label: new Date(start).toLocaleDateString("fr-FR", {
+        weekday: "short",
+      }),
+      count,
+    };
+  });
+
+  return {
+    count: idees.length,
+    totalLikes,
+    totalComments,
+    categories,
+    topIdees,
+    topUsers,
+    week,
+  };
+}
+
+// Une seule page : mes statistiques en haut, puis le tableau de bord général.
+function Dashboard() {
   const [allIdees, setAllIdees] = useState(loadIdees);
-  const [chosenPeriod, setPeriod] = useState("all");
-  const period = showKpi ? chosenPeriod : "all";
+  const [period, setPeriod] = useState("all");
   const [now] = useState(() => Date.now());
   const [myKey] = useState(getCurrentKey);
 
@@ -52,118 +132,29 @@ function Dashboard({ view = "kpi" }) {
     return subscribeIdees(() => setAllIdees(loadIdees()));
   }, []);
 
-  const stats = useMemo(() => {
-    const source = personal
-      ? allIdees.filter((i) => i.authorKey === myKey)
-      : allIdees;
-    const days = PERIODS.find((p) => p.id === period)?.days;
-    const idees = days
-      ? source.filter((i) => i.createdAt >= now - days * DAY)
-      : source;
 
-    const totalLikes = idees.reduce((s, i) => s + likesOf(i), 0);
-    const totalComments = idees.reduce((s, i) => s + commentsOf(i), 0);
-
-    // ideas per category
-    const byCategory = {};
-    idees.forEach((i) => {
-      const name = i.category || "Autre";
-      byCategory[name] = (byCategory[name] || 0) + 1;
-    });
-    const categories = Object.entries(byCategory)
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
-
-    // top ideas (likes first, comments break ties)
-    const topIdees = [...idees]
-      .sort(
-        (a, b) =>
-          likesOf(b) - likesOf(a) || commentsOf(b) - commentsOf(a)
-      )
-      .slice(0, 5)
-      .map((idee) => ({
-        idee,
-        author: getProfileByKey(idee.authorKey),
-      }));
-
-    // top users: likes received on their ideas
-    const byUser = {};
-    idees.forEach((i) => {
-      const u = (byUser[i.authorKey] ||= {
-        key: i.authorKey,
-        ideas: 0,
-        likes: 0,
-        comments: 0,
-      });
-      u.ideas += 1;
-      u.likes += likesOf(i);
-      u.comments += commentsOf(i);
-    });
-    const users = Object.values(byUser);
-    const topUsers = [...users]
-      .sort(
-        (a, b) =>
-          b.likes - a.likes ||
-          b.comments - a.comments ||
-          b.ideas - a.ideas
-      )
-      .slice(0, 5)
-      .map((u) => ({ ...u, profile: getProfileByKey(u.key) }));
-
-    // ideas published over the last 7 days (not affected by the filter)
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
-    const week = Array.from({ length: 7 }, (_, n) => {
-      const start = startOfToday.getTime() - (6 - n) * DAY;
-      const count = source.filter(
-        (i) => i.createdAt >= start && i.createdAt < start + DAY
-      ).length;
-      return {
-        label: new Date(start).toLocaleDateString("fr-FR", {
-          weekday: "short",
-        }),
-        count,
-      };
-    });
-
-    // people (other than me) who liked or commented on my ideas
-    const reactors = new Set();
-    idees.forEach((i) => {
-      (i.likedBy || []).forEach((k) => reactors.add(k));
-      (i.comments || []).forEach((c) => reactors.add(c.authorKey));
-    });
-    reactors.delete(myKey);
-
-    return {
-      count: idees.length,
-      totalLikes,
-      totalComments,
-      contributors: personal ? reactors.size : users.length,
-      categories,
-      topIdees,
-      topUsers,
-      week,
-    };
-  }, [allIdees, period, now, personal, myKey]);
+  // le filtre de période ne concerne que mes statistiques
+  const mine = useMemo(
+    () => computeStats(allIdees, period, now, true, myKey),
+    [allIdees, period, now, myKey]
+  );
+  const stats = useMemo(
+    () => computeStats(allIdees, "all", now, false, myKey),
+    [allIdees, now, myKey]
+  );
 
   const maxCategory = Math.max(1, ...stats.categories.map((c) => c.count));
   const maxWeek = Math.max(1, ...stats.week.map((d) => d.count));
   const maxUserLikes = Math.max(1, ...stats.topUsers.map((u) => u.likes));
 
   const kpis = [
-    { label: "Idées", value: stats.count, icon: "💡" },
-    { label: "J'aime", value: stats.totalLikes, icon: "♥️" },
-    { label: "Commentaires", value: stats.totalComments, icon: "✎" },
-    {
-      label: personal ? "Personnes engagées" : "Contributeurs",
-      value: stats.contributors,
-      icon: "♙",
-    },
+    { label: "Idées", value: mine.count, icon: "💡" },
+    { label: "J'aime", value: mine.totalLikes, icon: "♥️" },
+    { label: "Commentaires", value: mine.totalComments, icon: "✎" },
   ];
 
   return (
     <div className={styles.page}>
-      {showKpi && (
       <header className={styles.top}>
         <Link to="/acceuil" className={styles.back}>
           ← Retour à l'accueil
@@ -172,11 +163,7 @@ function Dashboard({ view = "kpi" }) {
         <div className={styles.titleRow}>
           <div>
             <h1>Tableau de bord</h1>
-            <p>
-              {personal
-                ? "Les statistiques de votre profil."
-                : "Les idées et les utilisateurs qui comptent le plus."}
-            </p>
+            <p>Vos statistiques, puis celles de toute la communauté.</p>
           </div>
 
           <div
@@ -198,22 +185,9 @@ function Dashboard({ view = "kpi" }) {
           </div>
         </div>
       </header>
-      )}
 
-      <main
-        className={`${styles.content} ${
-          showKpi ? "" : styles.contentOnly
-        }`}
-      >
-        {/* back button (details view has no header) */}
-        {!showKpi && (
-          <Link to="/acceuil" className={styles.backTop}>
-            ← Retour à l'accueil
-          </Link>
-        )}
-
+      <main className={styles.content}>
         {/* KPI */}
-        {showKpi && (
         <section className={styles.kpis} aria-label="Chiffres clés">
           {kpis.map((k) => (
             <div className={styles.kpi} key={k.label}>
@@ -227,9 +201,10 @@ function Dashboard({ view = "kpi" }) {
             </div>
           ))}
         </section>
-        )}
 
-        {showDetails && (stats.count === 0 ? (
+        <h2>Tableau de bord général</h2>
+
+        {(stats.count === 0 ? (
           <div className={styles.empty}>
             Aucune idée sur cette période. Les statistiques apparaîtront dès
             qu'une idée sera partagée.

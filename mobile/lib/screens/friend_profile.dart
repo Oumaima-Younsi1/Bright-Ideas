@@ -15,6 +15,7 @@ class _FriendProfileState extends State<FriendProfile> {
   List ideas = [];
   bool loading = true, recent = true;
   int tab = 0;
+  String bannerData = '';
 
   @override
   void initState() {
@@ -25,6 +26,8 @@ class _FriendProfileState extends State<FriendProfile> {
   Future<void> load() async {
     await guard(context, () async {
       final List list = await api('/social/feed');
+      final full = await api('/social/profile?email=${Uri.encodeQueryComponent('${widget.person['email']}')}');
+      if (mounted) setState(() => bannerData = '${full['banner'] ?? ''}');
       final email = '${widget.person['email']}'.toLowerCase();
       if (mounted) setState(() => ideas = list);
     });
@@ -45,7 +48,7 @@ class _FriendProfileState extends State<FriendProfile> {
   @override
   Widget build(BuildContext context) {
     final name = value('name').isEmpty ? value('alias') : value('name');
-    final banner = imageOf(value('banner'));
+    final banner = imageOf(bannerData);
     final email = value('email').toLowerCase();
     final theirs = ideas.where((i) => '${i['authorKey']}'.toLowerCase() == email).toList();
     final list = tab == 0 ? [...theirs] : ideas.where((i) => (i['savedBy'] as List).contains(email)).toList();
