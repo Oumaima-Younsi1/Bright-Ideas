@@ -8,6 +8,7 @@ import '../screens/friends.dart';
 import '../screens/idea.dart';
 import '../screens/notifications.dart';
 import '../screens/profil.dart';
+import '../screens/search.dart';
 
 class Feed extends StatefulWidget {
   const Feed({super.key});
@@ -17,7 +18,6 @@ class Feed extends StatefulWidget {
 
 class _FeedState extends State<Feed> {
   List ideas = [];
-  String query = '';
   String? category;
   bool popular = false;
   String myName = '';
@@ -48,6 +48,14 @@ class _FeedState extends State<Feed> {
     await load();
   }
 
+  /// La recherche peut renvoyer une catégorie à afficher sur la page.
+  Future<void> search() async {
+    final chosen = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const Search()));
+    if (!mounted) return;
+    if (chosen != null) setState(() => category = chosen);
+    await load();
+  }
+
   Future<void> logout() => guard(context, () async {
         try {
           await api('/social/logout', method: 'POST');
@@ -62,10 +70,7 @@ class _FeedState extends State<Feed> {
   @override
   Widget build(BuildContext context) {
     final member = token != null;
-    final shown = ideas.where((i) {
-      final text = '${i['title']} ${i['description']} ${i['authorName']} ${i['category']}'.toLowerCase();
-      return (category == null || i['category'] == category) && text.contains(query.toLowerCase());
-    }).toList();
+    final shown = ideas.where((i) => category == null || i['category'] == category).toList();
     if (popular) {
       shown.sort((a, b) => (b['likedBy'] as List).length.compareTo((a['likedBy'] as List).length));
     }
@@ -124,7 +129,8 @@ class _FeedState extends State<Feed> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: TextField(
-              onChanged: (v) => setState(() => query = v),
+              readOnly: true,
+              onTap: search,
               decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.search),
                   hintText: 'Rechercher une idée…',

@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styles from "./BarreRecherche.module.css";
 import { CATEGORIES } from "../../services/IdeeStorage";
+import { api, getToken } from "../../services/api";
+import { getCurrentKey, getInitial } from "../../services/ProfileStorage";
 
 const NB_RESULTATS_MAX = 30;
 
@@ -30,9 +33,10 @@ const correspond = (idee, mots) => {
 
 /*
   Barre « Rechercher une idée ».
-  Un clic sur la barre ouvre un panneau « Découvrir » avec les catégories en tuiles.
+  Un clic sur la barre ouvre un panneau « Découvrir » avec les catégories en tuiles, puis les profils.
   - Clic sur une catégorie : on voit ses idées, et on peut chercher dedans en tapant.
-  - Sans catégorie choisie : on peut taper pour chercher dans toutes les idées.
+  - Sans catégorie choisie : on peut taper pour chercher dans les profils (nom ou alias) et les idées.
+  - Clic sur un profil : on ouvre sa page (réservé aux membres connectés).
   - idees : toutes les idées (celles de la page d'accueil)
   - onChoisir(categorie, idee) : appelé quand on clique sur une idée,
     ou sur « Voir sur la page » (idee absente)
@@ -43,6 +47,17 @@ function BarreRecherche({ idees, onChoisir }) {
   const [categorieOuverte, setCategorieOuverte] = useState(null);
   const conteneurRef = useRef(null);
   const champRef = useRef(null);
+  const [profils, setProfils] = useState([]);
+  const navigate = useNavigate();
+  const membre = Boolean(getToken()); // la liste des profils demande d'être connecté
+
+  // les profils sont chargés à l'ouverture du panneau
+  useEffect(() => {
+    if (!ouvert || !membre) return;
+    api("/social/profiles")
+      .then((liste) => setProfils(liste || []))
+      .catch((err) => console.error("Profils non chargés :", err.message));
+  }, [ouvert, membre]);
 
   // fermer en cliquant ailleurs ou avec Échap
   useEffect(() => {
@@ -105,6 +120,26 @@ function BarreRecherche({ idees, onChoisir }) {
       ? groupes.filter((g) => mots.every((mot) => sansAccents(g.nom).includes(mot)))
       : [];
 
+  // tous les profils sans rien taper, sinon ceux dont le nom ou l'alias correspond
+  const profilsTrouves = useMemo(
+    () =>
+      profils
+        .filter((p) => {
+          const texte = sansAccents(`${p.name || ""} ${p.alias || ""}`);
+          return mots.every((mot) => texte.includes(mot));
+        })
+        .sort((a, b) => (a.name || a.alias || "").localeCompare(b.name || b.alias || "")),
+    [profils, mots]
+  );
+
+  const ouvrirProfil = (email) => {
+    setOuvert(false);
+    setValeur("");
+    champRef.current?.blur();
+    const moi = email.trim().toLowerCase() === getCurrentKey();
+    navigate(moi ? "/profile" : `/profile/${encodeURIComponent(email)}`);
+  };
+
   const ouvrirCategorie = (nom) => {
     setCategorieOuverte(nom);
     setValeur("");
@@ -152,6 +187,39 @@ function BarreRecherche({ idees, onChoisir }) {
         </span>
       </button>
     </li>
+  );
+
+  const listeProfils = profilsTrouves.length > 0 && (
+    <>
+      <p className={`${styles["titre"]} ${styles["titre-profils"]}`}>Profils</p>
+      <ul className={styles["liste"]}>
+        {profilsTrouves.map((p) => {
+          const nom = p.name || p.alias || "Nouvel utilisateur";
+          return (
+            <li key={p.email}>
+              <button type="button" className={styles["idee"]} onClick={() => ouvrirProfil(p.email)}>
+                <span
+                  className={`${styles["miniature"]} ${styles["avatar"]} ${p.avatar ? "" : styles["miniature-vide"]}`}
+                >
+                  {p.avatar ? <img src={p.avatar} alt="" loading="lazy" /> : getInitial(nom)}
+                </span>
+
+                <span className={styles["idee-texte"]}>
+                  <span className={styles["idee-titre"]}>{nom}</span>
+                  <span className={styles["idee-auteur"]}>
+                    {[p.alias && `@${p.alias}`, p.role].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+
+  const connexionRequise = !membre && (
+    <p className={styles["vide"]}>Connectez-vous pour rechercher des profils.</p>
   );
 
   return (
@@ -268,14 +336,20 @@ function BarreRecherche({ idees, onChoisir }) {
                 </div>
               )}
 
-              {resultats.length === 0 ? (
-                <p className={styles["vide"]}>Aucune idée ne correspond à votre recherche.</p>
-              ) : (
+              {listeProfils}
+
+              {resultats.length > 0 && (
                 <>
-                  <p className={styles["titre"]}>Résultats</p>
+                  <p className={`${styles["titre"]} ${styles["titre-profils"]}`}>Idées</p>
                   <ul className={styles["liste"]}>{resultats.map((idee) => ligneIdee(idee, true))}</ul>
                 </>
               )}
+
+              {resultats.length === 0 && profilsTrouves.length === 0 && (
+                <p className={styles["vide"]}>Aucun résultat.</p>
+              )}
+
+              {connexionRequise}
             </>
           )}
 
@@ -321,6 +395,9 @@ function BarreRecherche({ idees, onChoisir }) {
                   );
                 })}
               </div>
+
+              {listeProfils}
+              {connexionRequise}
             </>
           )}
         </div>

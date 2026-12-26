@@ -56,7 +56,6 @@ function Avatar({ src, name, className }) {
 
 const menuItems = [
   { label: "Accueil", icon: "⌂", href: "/acceuil" },
-  { label: "Découvrir les idées", icon: "◈", href: "#" },
   { label: "Tableau de bord", icon: "▦", href: "/dashboard/profil" },
   { label: "Ajouter une idée", icon: "＋", href: "#", action: "add" },
   { label: "Notifications", icon: "🔔", href: "/notifications" },

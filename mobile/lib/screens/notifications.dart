@@ -183,7 +183,7 @@ class _NotificationsState extends State<Notifications> {
                   if (group != (group = groupOf(dateOf(n))))
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: Text(group!, style: const TextStyle(fontWeight: FontWeight.bold, color: dark)),
+                      child: Text(group, style: const TextStyle(fontWeight: FontWeight.bold, color: dark)),
                     ),
                   tile(n),
                 ],

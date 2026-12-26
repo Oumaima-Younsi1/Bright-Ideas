@@ -396,6 +396,20 @@
   background: #f6e5d0;
 }
 
+/* PROFILS */
+
+.titre-profils {
+  margin-top: 14px;
+}
+
+.avatar {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #6e481e;
+  font-weight: 700;
+}
+
 /* catégories qui correspondent à la recherche */
 .pastilles {
   display: flex;
